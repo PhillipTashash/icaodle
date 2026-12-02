@@ -638,9 +638,9 @@ function duPlace(pts,k,view){const vx0=view[0]/k+1,vy0=view[1]/k+1,vx1=(view[0]+
 async function duMap(d){const r=d.round;if(!r)return;
   if(!DMAP){try{await loadMaps()}catch{$("duMap").textContent="The map couldn't load.";return}
     DMAP||=new google.maps.Map($("duMap"),{mapTypeId:"satellite",disableDefaultUI:true,zoomControl:true,styles:[{elementType:"labels",stylers:[{visibility:"off"}]},{featureType:"road",elementType:"labels",stylers:[{visibility:"on"}]},{featureType:"administrative.locality",elementType:"labels",stylers:[{visibility:"on"}]}],gestureHandling:matchMedia("(pointer:coarse)").matches?"cooperative":"greedy",center:{lat:r.lat,lng:r.lon},zoom:r.z-1});DUC=DUK=""}
-  // easier than the normal game: labelled (road and town names, never the airport's own) and a step further out from the start; once the state is known you may zoom out more
+  // easier than the normal game: a step further out from the start; at the first clue mark (the state) the road and town names appear (never the airport's own) and you may zoom out more
   const B=.03,clue=r.state!=null,ck=d.n+d.phase,kk=d.n+":"+clue;
-  if(kk!=DUK){DUK=kk;DMAP.setOptions({minZoom:clue?10:r.z-2,maxZoom:Math.min(20,r.z+3),restriction:{latLngBounds:{north:r.lat+B,south:r.lat-B,east:r.lon+B,west:r.lon-B}}});DMAP.setMapTypeId("hybrid")}
+  if(kk!=DUK){DUK=kk;DMAP.setOptions({minZoom:clue?10:r.z-2,maxZoom:Math.min(20,r.z+3),restriction:{latLngBounds:{north:r.lat+B,south:r.lat-B,east:r.lon+B,west:r.lon-B}}});DMAP.setMapTypeId(clue?"hybrid":"satellite")}
   if(ck!=DUC){DUC=ck;DMAP.setCenter({lat:r.lat,lng:r.lon});if(d.phase=="round")DMAP.setZoom(r.z-1)}} // a new round, and the reveal (the true spot)
 // The locator map under the answer box: the whole USA with its state borders and every airport as a small dot, plus everyone's misses with arrows
 // toward the answer. Once the state is named it fills in; at cityAt the city appears under the map and the map snaps in to five airports around it
