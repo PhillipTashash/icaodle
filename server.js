@@ -233,7 +233,7 @@ function roomTick(r) {
 // Guesses are unlimited, one per DUEL_GAP per player. The others see your wrong guesses as you make them (code and hot/cold; your own also get
 // direction and distance), and that you got it and for how many points, but never which code was right until the round is over.
 // Clues: a locator map, where at DUEL_STATE_AT the state is named and the page fills it in, at DUEL_CITY_AT the city and five airports around it (the answer
-// and its four nearest neighbours, which the page zooms to and labels), and at DUEL_NAME_AT the airport's full name
+// and its four nearest neighbours, which the page zooms to and labels by name, never by code, since the code hint would give it away), and at DUEL_NAME_AT the airport's full name
 // is given, uncensored, with its dot; and the code itself, shown one letter at a time (DUEL_LETTERS: when each of its four letters appears).
 // The server checks every guess and the answer never leaves it before the round ends. Abuse guards: the guess cooldown (no brute force, no flooding
 // everyone's screen); only real airport codes are accepted or shown (the visible guesses can't spell messages); the map's position is nudged by a few
@@ -243,10 +243,13 @@ function roomTick(r) {
 // showing the map stops that.
 const duels = new Map(), DUEL_MAX = 5, DUEL_ROUNDS = 5, DUEL_PTS = 1000, DUEL_RMS = 60000, DUEL_STATE_AT = 10000, DUEL_CITY_AT = 30000, DUEL_NAME_AT = 45000, DUEL_LETTERS = [0, 20000, 35000, 50000], DUEL_REACTS = 5, DUEL_GAP = 3000, DUEL_PAUSE = 6000, DUEL_CD = 3000, DUEL_GONE = 20000, DUEL_IDLE = 15 * 60000;
 const duelPlaying = d => d.order.filter(k => !d.players[k].gone);
+// A shorter airport name for the duel's map labels: "Buffalo Niagara International Airport" -> "Buffalo Niagara Intl".
+const shortName = n => String(n).replace(/\bInternational\b/g, "Intl").replace(/\bRegional\b/g, "Rgnl").replace(/\bMunicipal\b/g, "Muni").replace(/\bMemorial\b/g, "Mem.").replace(/\bCounty\b/g, "Co.")
+  .replace(/\bAir Force Base\b/g, "AFB").replace(/\bExecutive\b/g, "Exec").replace(/\s*\bAirport\b/g, "").replace(/\s+/g, " ").trim();
 function duelRound(d, now) {
   let pool = AIR.easy.filter(a => !d.used.has(a[0])); if (!pool.length) { d.used.clear(); pool = AIR.easy.slice(); }
   const a = pool[Math.floor(Math.random() * pool.length)], j = () => (Math.random() * 2 - 1) * 0.004; // about +-400 m: still well inside the map's view
-  const near = [a, ...[...ALL.values()].filter(x => x[0] !== a[0]).map(x => [dist(a[3], a[4], x[3], x[4]), x]).sort((x, y) => x[0] - y[0]).slice(0, 4).map(x => x[1])].map(x => [x[0], x[3], x[4]]);
+  const near = [a, ...[...ALL.values()].filter(x => x[0] !== a[0]).map(x => [dist(a[3], a[4], x[3], x[4]), x]).sort((x, y) => x[0] - y[0]).slice(0, 4).map(x => x[1])].map(x => [x[3], x[4], shortName(x[6])]);
   for (let i = near.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [near[i], near[k]] = [near[k], near[i]]; } // shuffled: the answer isn't always first
   d.used.add(a[0]); Object.assign(d, { phase: "round", t: now, n: d.n + 1, a, near, jit: [a[3] + j(), a[4] + j()], g: [], solved: Object.create(null), el: null });
 }

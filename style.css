@@ -1068,7 +1068,7 @@ footer:has(#fbInline:not([hidden])) #howBtn{display:none}
 /* everyone's misses on the mini map; the five labelled airports it zooms to at 30 s */
 #duLoc .duLocGs .opp{opacity:.75}
 #duLoc .duLocNear circle{fill:var(--bg);stroke:var(--text)}
-#duLoc .duLocNear text{fill:var(--text);font-family:ui-monospace,Consolas,monospace;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-linejoin:round}
+#duLoc .duLocNear text{fill:var(--text);font-family:inherit;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-linejoin:round}
 #duLoc .duLocNear .ans circle{fill:var(--accent);stroke:var(--accent)}#duLoc .duLocNear .ans text{fill:var(--accent)}
 #duLoc .duLocNear g{animation:hfade .35s .3s backwards}
 /* reactions: small buttons under your points; the emoji floats up from the sender's icon */
