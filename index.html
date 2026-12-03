@@ -28,7 +28,6 @@
   <div class="msec" id="msDaily">
   <div class="lbl">Daily</div>
   <button data-m="easy">Play the daily<small>Five major US airports</small></button>
-  <button type="button" id="harder" class="ghost">Up for a challenge? Try Custom Game</button>
   </div>
   <div class="msec" id="msFriends">
   <div class="lbl">Friends</div>
@@ -448,36 +447,9 @@ fetch("/api/states").then(r=>r.json()).then(list=>{
       if((seat||p.get("auto"))&&$("vsName").value)vsGo({action:"join",code:getCode()}); // coming back to your seat (or auto=1, the reload that starts a rematch): straight back in
       else openAsk()})}}); // a new visitor to an invite link picks a name first
 document.querySelectorAll("#menu button[data-m]").forEach(b=>b.onclick=()=>start(b.dataset.m,"map","")); // daily: map, all states
-// "Up for a challenge?" (Hard and Extra Hard used to be dailies; they're Custom Game difficulties now) opens Custom Game on Hard. After that it's gone for good,
-// and the first time it also shows the difficulty tour (hardTip).
 const remember=k=>{try{localStorage[k]=1}catch{}},remembered=k=>{try{return !!localStorage[k]}catch{return true}};
-$("harder").hidden=remembered("icaoHarder");
-$("harder").onclick=()=>{remember("icaoHarder");$("harder").hidden=true;$("diff").value="medium";$("customBtn").click();if(!remembered("icaoHardTip"))hardTip()};
-// The difficulty tour, once: a note under the Custom Game options, with a red arrow at Difficulty, explains each level in turn
-// (each line fades in, stays long enough to read, fades out), and the last one has a Got it button that fades the note away.
-let TIPT=[];
-// Puts the note under the three options, its arrow pointing up at the Difficulty box. Runs again when the window is resized.
-function placeTip(){
-  const box=$("hardTip");if(!box)return;
-  const sel=$("diff"),ar=box.querySelector(".tiparrow");
-  if(box.previousElementSibling!==$("opts"))$("opts").after(box);
-  ar.style.marginLeft="0";const s=sel.getBoundingClientRect(),b=box.getBoundingClientRect();ar.style.marginLeft=Math.max(0,s.left+s.width/2-b.left-ar.offsetWidth/2)+"px"}
-addEventListener("resize",()=>requestAnimationFrame(placeTip));
-function endTip(){TIPT.forEach(clearTimeout);TIPT=[];const t=$("hardTip");if(!t)return;t.classList.remove("on");$("custom").classList.remove("touring");setTimeout(()=>t.remove(),500)}
-function hardTip(){
-  remember("icaoHardTip");endTip();
-  const lines=["The difficulty decides what kind of airports you'll see.","Normal: large airports, the big hubs most people fly through.","Hard: medium-sized airports, the regional airline stops.","Extra Hard: small local airports. Good luck!"];
-  const txt=mk("p",{className:"tiptext"}),ok=mk("button",{type:"button",className:"tipok",textContent:"Got it",hidden:true,onclick:endTip});
-  const box=mk("div",{id:"hardTip",role:"status","aria-live":"polite"},mk("span",{className:"tiparrow","aria-hidden":"true"}),txt,ok);
-  $("opts").after(box);placeTip();
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{$("custom").classList.add("touring");box.classList.add("on")}));
-  let at=700;
-  lines.forEach((line,i)=>{const last=i==lines.length-1,read=1400+line.split(" ").length*280; // time to read: a base plus about 0.28 s a word
-    TIPT.push(setTimeout(()=>{txt.textContent=line;txt.classList.add("show");if(last)ok.hidden=false},at));
-    if(!last){at+=read;TIPT.push(setTimeout(()=>txt.classList.remove("show"),at));at+=500}})}
 $("customBtn").onclick=()=>{snd("open");$("customErr").textContent="";$("custom").showModal();$("fmt").focus();customLoad();tour("custom")};
 $("customBack").onclick=()=>{snd("back");$("custom").close()};
-$("custom").onclose=()=>endTip();
 // First time a custom game popup opens: a box to its right shows each control as a little moving picture with a few words,
 // while a pointer glides to the control and rings it; the last picture is the game itself. Arrows and dots flip back and forth.
 // Once per popup, per browser. Each step: [control ("" = the game), few words, picture, example shown in the empty box (optional)].
@@ -533,7 +505,7 @@ const PICS=(()=>{
   [...$("howSlides").children].forEach((f,n)=>f.insertAdjacentHTML("afterbegin",pics[n]));
 })();
 function tour(id){const d=$(id),key="icaoTour-"+id;if(remembered(key))return;
-  setTimeout(()=>{if(!d.open||$("hardTip")||d.querySelector(".coach"))return; // the difficulty tour has the floor
+  setTimeout(()=>{if(!d.open||d.querySelector(".coach"))return;
     remember(key);
     const main=d.querySelector(".popMain"),steps=TOURS[id];let i=0,auto=true,timers=[],at=null,hint="";
     const hand=mk("span",{className:"coachHand","aria-hidden":"true",innerHTML:'<svg viewBox="0 0 24 24"><path d="M5 2l14 11h-7l4 8-3 1.5-4-8-4 5z"/></svg>'});
