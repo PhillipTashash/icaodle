@@ -376,9 +376,11 @@ function handle(req, res) {
     if (!/^\d{5}$/.test(zip) || ![25, 50, 100, 250, 500].includes(miles)) return json({ error: "Enter a 5-digit ZIP code." }, 400);
     return zipPoint(zip).then(p => {
       if (!p) return json({ error: "Couldn't find that ZIP code." }, 404);
-      const near = [...ALL.values()].filter(a => dist(p.lat, p.lon, a[3], a[4]) <= miles), pick = [];
+      const inside = [...ALL.values()].filter(a => dist(p.lat, p.lon, a[3], a[4]) <= miles), off = new Set(String(u.searchParams.get("off") || "").split(",")), near = inside.filter(a => !off.has(a[0])), pick = [];
+      const none = { error: `No airports within ${miles} miles of ${zip}. Try a bigger distance.` };
+      if (u.searchParams.has("all")) return json(inside.length ? { lat: p.lat, lon: p.lon, list: inside.map(a => [a[0], a[3], a[4], a[1], a[2]]) } : none); // the popup's map and airport picker
       while (pick.length < PER && near.length) pick.push(near.splice(Math.floor(Math.random() * near.length), 1)[0]);
-      json(pick.length ? { day: day(), airports: pick } : { error: `No airports within ${miles} miles of ${zip}. Try a bigger distance.` });
+      json(pick.length ? { day: day(), airports: pick } : none);
     }).catch(() => json({ error: "Couldn't look that ZIP up right now. Try again." }, 502));
   }
   if (req.method === "GET" && u.pathname === "/api/within") { // the airports inside a radius, for the zip lobby's map: [[code, lat, lon], ...]
@@ -402,7 +404,7 @@ function handle(req, res) {
   }
   if (req.method === "GET" && u.pathname === "/api/find") { // airport search for the lobby's typed list: ?q=chicago (top 5 matches) or ?codes=KORD,KMDW (look those up): [[code, city, state, name], ...]
     if (limited(req, "find", 150)) return json({ error: "Slow down a little." }, 429);
-    const row = a => [a[0], a[1], a[2], a[6]];
+    const row = a => [a[0], a[1], a[2], a[6], a[3], a[4]]; // the last two put it on the Custom List's map
     if (u.searchParams.has("codes")) return json(String(u.searchParams.get("codes")).slice(0, 800).toUpperCase().split(",").slice(0, 100).map(c => /^[A-Z0-9]{3,4}$/.test(c) && (ALL.has(c) ? c : ALL.has("K" + c) && c.length === 3 ? "K" + c : "")).filter(Boolean).map(c => row(ALL.get(c)))); // a pasted "ORD" is read as KORD when only the K form exists
     const q = normFind(u.searchParams.get("q")).slice(0, 30).trim(), qk = q.replace(/ /g, ""); // apostrophes and punctuation never break a match ("o'hare" = "ohare")
     if (!q) return json([]);
@@ -423,7 +425,8 @@ function handle(req, res) {
   if (req.method === "GET" && u.pathname === "/api/state") { // practice game: 5 random airports in a state, from the chosen difficulty first, topped up from the others
     const st = u.searchParams.get("state");
     if (!(MODES.includes(mode) || mode === "all") || (st !== "ALL" && !STATES.includes(st))) return json({ error: "bad request" }, 400); // "ALL" = any state; mode "all" = every difficulty mixed (the Custom Game's "All")
-    return json({ day: day(), airports: randomSet(mode, st) });
+    const off = String(u.searchParams.get("off") || "").split(",").filter(Boolean); // airports switched off in the Custom Game popup
+    return json({ day: day(), airports: off.length && st !== "ALL" ? genSet({ cfg: { kind: "custom", mode, st, off } }) : randomSet(mode, st) });
   }
   if (req.method === "GET" && u.pathname === "/api/today") {
     if (!MODES.includes(mode)) return json({ error: "bad mode" }, 400);
