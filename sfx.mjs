@@ -1,7 +1,7 @@
 // sfx.mjs — all game audio, in one place. ES module; nothing touches window/document at import time, so it is SSR-safe.
 //
 // Pack: "mechanical" (uisfx). The game is styled as an airport departure board (split-flap tiles, signage amber), and this
-// pack's switches, relays and firm detents match that. Your own files in /sounds (correct, wrong, lost, skip, flap, streak1-5, victorystreak1-2, end_game)
+// pack's switches, relays and firm detents match that. Your own files in /sounds (correct, wrong, lost, skip, flap, streak1-5, victorystreak1-2, end_game, confetti, tutorial_click)
 // still win over the pack when they exist; the pack's cues cover everything else and replace the old synthesized beeps.
 export const PACK = "mechanical";
 export const KEY = "icaodle:sound"; // localStorage: { enabled, volume }, saved on every change
@@ -33,6 +33,8 @@ export const EVENTS = {
   triviaWinner: { file: "trivia_winner_announce", cue: "notification" }, // the lobby trivia winner is announced...
   triviaLoser: { file: "trivia_loser_announce", cue: "blocked" }, // ...and what everyone else who played hears instead
   horn1: { file: "horn1", cue: "achievement" }, horn2: { file: "horn2", cue: "achievement" }, horn3: { file: "horn3", cue: "achievement" }, horn4: { file: "horn4", cue: "achievement" }, // ...with one of these horns on top
+  confetti: { file: "confetti", cue: "achievement" },        // the sample game's welcome and finish, with the plane fireworks
+  tutorialClick: { file: "tutorial_click", cue: "typing" },  // each time a tutorial pointer "clicks"
   soundOn: { cue: "toggle-on" },                  // sound switched back on (muting is silent: mute must be immediate)
 };
 
