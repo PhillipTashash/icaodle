@@ -58,10 +58,12 @@ h1.top{display:flex;align-items:center;justify-content:center;gap:.6em}
 
 /* board: flaps | map | guesses + nav */
 /* desktop board is a grid: [Main Menu / rounds] | [map] | [guesses + clues] */
-#board{display:grid;grid-template-columns:13em 1fr 13em;grid-template-rows:auto 1fr;gap:.5em 1em;min-height:55vh;width:90%;max-width:1000px;margin:1em auto 0}
+#board{display:grid;grid-template-columns:13em 1fr 13em;grid-template-rows:auto 1fr auto;gap:.5em 1em;min-height:55vh;width:90%;max-width:1000px;margin:1em auto 0}
 #lcol{display:contents}
-#menuBack,#flap{grid-column:1}
-#menuBack{grid-row:1}#flap{grid-row:2}
+#menuBack,#flap,#endbtns{grid-column:1}
+#menuBack{grid-row:1}#flap{grid-row:2}#endbtns{grid-row:3;align-self:start}
+#board #stats{grid-column:2/4;grid-row:3;width:auto;margin:0;min-width:0} /* the results: their own box directly under the map */
+#game:has(#stats[hidden]) #endbtns{display:none}
 #map{grid-column:2;grid-row:1/3;min-height:0}
 #col{grid-column:3;grid-row:1/3}
 #map{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
@@ -130,7 +132,6 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:.6e
    which are equal to each other and only as big as their text needs. */
 #f{align-items:stretch} /* the text box stretches to the full height of the Guess + Skip/Give up stack; the ? stays centered */
 #f input{align-self:stretch}
-#help{align-self:center}
 #acts{display:inline-grid;grid-template-columns:1fr 1fr;gap:.5rem}
 #go{grid-column:1/-1;height:3.4rem;padding:0 1.4em;font-size:1.15em}
 #skip,#giveup{font-size:.8em;padding:.3em .7em}
@@ -228,16 +229,16 @@ footer{flex-wrap:wrap;gap:.5em;padding-bottom:calc(.6em + env(safe-area-inset-bo
 #nearErr,#vsErr{min-height:1.4em;margin:.6em 0 0;color:var(--bad);text-align:center;font-size:.9em}
 #nearBtns{display:flex;gap:.6em;justify-content:center;margin-top:.4em}
 /* results panel (desktop): grade and points on the left, the score distribution on the right, buttons along the bottom. Without a chart (practice / ZIP games): grade | points | buttons. */
-#stats:not([hidden]){display:grid;grid-template-columns:14em minmax(0,1fr);grid-template-areas:"grade chart" "result chart" "btns btns";gap:.5em 1.5em;align-items:center}
-#stats.nochart:not([hidden]){grid-template-columns:auto 1fr 15em;grid-template-areas:"grade result btns";text-align:left}
+#stats:not([hidden]){display:grid;grid-template-columns:14em minmax(0,1fr);grid-template-areas:"grade chart" "result chart";gap:.5em 1.5em;align-items:center}
+#stats.nochart:not([hidden]){grid-template-columns:auto 1fr;grid-template-areas:"grade result";text-align:left}
 #grade{grid-area:grade;text-align:center}#grade .letter{font-size:5rem}#grade .pct{font-size:1.3rem}
-#result{grid-area:result;text-align:center}#chart{grid-area:chart;width:100%;min-width:0;height:auto;margin:0}#endbtns{grid-area:btns;display:flex;gap:.6em}#endbtns button{flex:1}
-#statline{font-size:2rem;line-height:1.1}#quip{margin-top:.4em;color:var(--muted);font-size:1rem}
+#result{grid-area:result;text-align:center}#chart{grid-area:chart;width:100%;min-width:0;height:auto;margin:0}#endbtns{display:flex;gap:.6em}#endbtns button{flex:1}
+#statline{font-size:2rem;line-height:1.1}
 #stats.nochart #result{text-align:left}#stats.nochart #statline{font-size:2.2rem}
 @media (max-width:820px){#stats:not([hidden]){display:block;text-align:center}#grade .letter{font-size:7rem}#endbtns{display:block}}
 /* game over: the guesses/clues column goes and the map takes its place */
-#board.over:not(.study) #col{display:none}
-#board.over:not(.study) #map{grid-column:2/4}
+#board.over #col{display:none}
+#board.over #map{grid-column:2/4}
 /* the rows on the left are buttons */
 #flap .w.go{cursor:pointer}
 #flap .w.go:hover{background:color-mix(in srgb,var(--amber) 10%,transparent)}
@@ -383,40 +384,28 @@ footer{flex-wrap:wrap;gap:.5em;padding-bottom:calc(.6em + env(safe-area-inset-bo
 .dotmap .tg{fill:var(--accent)}.dotmap .ring{fill:none;stroke:var(--accent);stroke-width:1.5}
 @media (max-width:820px){#cluebox .dotmap{max-height:6em}}
 #lobby.hasTrivia{padding-bottom:300px}
-/* after a game: the right column shows study notes for the airport you are looking at */
 #board.over #guesses,#board.over #cluebox{display:none}
-#studybox{flex:1;min-height:0;overflow:auto;border:1px solid var(--border);border-radius:var(--radius);padding:.6em;background:var(--surface);text-align:left;scrollbar-width:none}
-#studybox::-webkit-scrollbar{display:none}#studybox[hidden]{display:none}
-#studybox>b{color:var(--accent);font-size:.8em;text-transform:uppercase;letter-spacing:.08em}
-#studybox .stcode{margin-top:.4em;font-weight:700}#studybox .stname{color:var(--muted);font-size:.85em;margin-bottom:.3em}
-#studybox .stres{font-weight:600;font-size:.85em}#studybox .stres.ok{color:var(--ok)}#studybox .stres.bad{color:var(--bad)}
-#studybox ul{margin:.5em 0 0;padding-left:1.1em;font-size:.88em;line-height:1.4}#studybox li{margin:.45em 0}
-@media (max-width:820px){#studybox{order:3;flex:none;max-height:none}}
 /* share popup */
 #shareDlg{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:1.2em 1.4em;width:min(26em,92vw);text-align:left}
 #shareDlg::backdrop{background:rgba(0,0,0,.6)}#shareDlg p{margin:0 0 .6em;text-align:left}
 #shImg{display:block;width:min(15em,100%);aspect-ratio:1;margin:.3em auto .8em;border-radius:10px;border:1px solid var(--border)}
 #shBtns{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
 #shMsg{min-height:1.3em;margin:.6em 0;font-size:.85em;color:var(--muted)}
-#shClose{width:100%}
-/* study: mnemonic and the report button */
-#studybox{display:flex;flex-direction:column}#studybox[hidden]{display:none}
-#studybox .stmn{margin:.5em 0;padding:.45em .6em;border:1px dashed var(--accent);border-radius:8px;background:color-mix(in srgb,var(--accent) 8%,transparent)}
-#studybox .stlab{display:block;font-size:.7em;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-#studybox .stphrase{font-weight:600;line-height:1.35}#studybox .stphrase b{color:var(--accent);font-size:1.1em}
-#studybox .streport{margin-top:auto;padding:.4em .6em;font-size:.8em;min-height:0}
-#studybox ul{margin-bottom:.8em}
-/* report popup */
-#reportDlg{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:1.2em 1.4em;width:min(26em,92vw);text-align:left}
-#reportDlg::backdrop{background:rgba(0,0,0,.6)}#reportDlg p{margin:0 0 .6em;text-align:left}#rpAbout{color:var(--muted);font-size:.9em}
-#rpText{display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:7em;font:inherit;padding:.6em .8em;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;text-transform:none;letter-spacing:normal;text-align:left}
-#rpMsg{min-height:1.3em;margin:.5em 0;font-size:.85em;color:var(--bad)}
-#rpBtns{display:flex;gap:.6em}#rpBtns button{flex:1}#rpDone{width:100%}
-#studybox .stwhy{margin-top:.3em;font-size:.75em;line-height:1.35;color:var(--muted)}#studybox .stmn{margin:.2em 0 .8em}#studybox ul{margin-bottom:.5em}
+#shareDlg #shClose{position:absolute;top:.4em;right:.4em;width:2.2rem;height:2.2rem;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--muted);font-size:1.6rem;line-height:1}
+#shareDlg #shClose:hover{color:var(--text);background:none}#shareDlg #shImg{margin-top:2rem}
 
 /* a replay of the daily says so inside the answer box, under the ICAO text box (left edges lined up), in muted red */
 #gwrap{position:relative;display:flex;align-self:stretch}#gwrap input{flex:1}
 #notScored{position:absolute;top:100%;left:0;margin-top:.5em;white-space:nowrap;font-size:.8em;color:color-mix(in srgb,var(--bad) 55%,var(--muted))}#notScored[hidden]{display:none}
+/* a code that is no airport: the box shakes and flashes red, and a note snaps in under it and fades out */
+#f input.bad{animation:badshake .4s ease,badflash .7s ease}
+@keyframes badshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes badflash{25%,55%{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 40%,var(--surface-2))}}
+#badCode{position:absolute;top:100%;left:0;margin-top:.4em;white-space:nowrap;font-size:.8em;color:var(--bad);opacity:0;pointer-events:none;z-index:2}
+#badCode.show{animation:badnote 2.4s ease forwards}#gwrap:has(#badCode.show) #notScored{visibility:hidden}
+@keyframes badnote{0%{opacity:0;transform:translateY(-4px)}7%,75%{opacity:1;transform:none}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#f input.bad{animation:badflash .7s ease}}
+@media (max-width:820px){#badCode.show{position:static;text-align:center;white-space:normal}} /* phones: the note takes its own line, so the Guess button never covers it */
 #f:has(#notScored:not([hidden])){padding-bottom:2.4em}
 @media (max-width:820px){#gwrap{flex:1;min-width:0;flex-direction:column;align-self:auto}#gwrap input{flex:none}#notScored{position:static;white-space:normal;margin-top:.4em;font-size:.75em}#f:has(#notScored:not([hidden])){padding-bottom:.8em}}
 /* Okay / Cancel popup */
@@ -510,7 +499,7 @@ footer{flex-wrap:wrap;gap:.5em;padding-bottom:calc(.6em + env(safe-area-inset-bo
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0} /* visible to screen readers only */
 body{font-variant-numeric:tabular-nums}
 ::placeholder{color:var(--muted);opacity:1} /* placeholders are text: full muted color (6:1), not faded */
-.code,.stcode,.hcodes,#askCode,#lbTitle b,#lbAir button.air b,#lbChips .chip b,#lbFindRes .hit b,#choices button,#fbAir button{font-family:ui-monospace,Consolas,monospace;text-transform:uppercase}
+.code,.hcodes,#askCode,#lbTitle b,#lbAir button.air b,#lbChips .chip b,#lbFindRes .hit b,#choices button,#fbAir button{font-family:ui-monospace,Consolas,monospace;text-transform:uppercase}
 /* text boxes and dropdowns: a border you can see (3:1 against the page), except while focused (amber) and the editable player name (it reveals its box on hover) */
 input:not([type=range]):not([type=file]):not(.nm):not(#g):not(:focus),select:not(:focus),textarea:not(:focus){border-color:var(--field)!important}
 /* focus: every control shows a ring, including the answer box and the keyboard-reachable rows */
@@ -519,8 +508,6 @@ summary:focus-visible,[role=button]:focus-visible,[tabindex]:focus-visible{outli
 #flap .w:focus-visible{outline-offset:-2px}
 #choices:focus-visible{outline-color:var(--on-accent)} /* the panel is amber, so its ring is dark */
 /* "?" opens the how-to-play dialog */
-#help{flex:none;width:2.25rem;height:2.25rem;padding:0;min-height:0;border-radius:50%;font-size:1rem;font-weight:700;color:var(--muted);border:1.5px solid var(--muted)}
-#help:hover:not(:disabled){color:var(--accent);border-color:var(--accent);background:transparent}
 /* menu: first-visit card, quiet How to play link, and Custom List lined up like its neighbours */
 #how1{width:16em;margin:0 auto .8em;padding:.7em .8em;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);text-align:left;font-size:.9rem;line-height:1.35}
 #how1b{display:flex;gap:.5em;margin-top:.6em}
@@ -540,7 +527,6 @@ summary:focus-visible,[role=button]:focus-visible,[tabindex]:focus-visible{outli
 #guesses .gc,#guesses .gh,#guesses .dir,#guesses .gb,#guesses .gd{white-space:nowrap}
 #flap .nm em{display:block;font-style:normal;margin-top:.3em;color:var(--text)}
 /* results: Share first, the others quieter; the chart has a visible summary; no glow on the grade */
-#share{order:-1}
 #endbtns:has(#share:not([hidden])) #replay{background:transparent;border:1px solid var(--muted);color:var(--text);font-weight:600}
 #chartbox{grid-area:chart;min-width:0}#chartbox #chart{display:block;width:100%;height:auto}
 #chartSum{margin:.4em 0 0;font-size:.85rem;color:var(--muted);text-align:center}
@@ -560,9 +546,9 @@ summary:focus-visible,[role=button]:focus-visible,[tabindex]:focus-visible{outli
   #guesses div,#cluebox div{display:block;font-size:.85em;line-height:1.25;padding:.45em .5em;min-height:2.4em;letter-spacing:0}
   #cluebox div{font-size:.9em;text-align:left}
   #skip,#giveup{padding:.65em .4em;line-height:1.15}
-  /* results first: grade, points and Share come right under the round strip; the map and the study notes follow */
-  #stats{order:1}#studybox{order:6}
-  #stats:not([hidden]),#stats.nochart:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"grade result" "btns btns" "chart chart";gap:.6em 1em;align-items:center;text-align:left;padding:.8em}
+  /* results first: grade, points and Share come right under the round strip; the map follows */
+  #stats{order:1}
+  #stats:not([hidden]),#stats.nochart:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"grade result" "chart chart";gap:.6em 1em;align-items:center;text-align:left;padding:.8em}
   #grade .letter{font-size:4.5rem}#grade .pct{font-size:1.1rem}
   #result,#stats.nochart #result{text-align:left}
   #statline,#stats.nochart #statline{font-size:1.5rem}
@@ -572,7 +558,6 @@ summary:focus-visible,[role=button]:focus-visible,[tabindex]:focus-visible{outli
 }
 @media (pointer:coarse){
   main button,footer button,dialog button{min-height:44px!important} /* beats the compact buttons' min-height:0 */
-  #help{width:44px;height:44px}
   #gear,#menu #datebar button,#lbKind button,#listX,#vsCancel,#howX{min-width:44px}
   #vol{height:44px}
   input:not([type=range]):not([type=file]):not(.nm),select{min-height:44px}
@@ -619,9 +604,9 @@ main:has(#lobby:not([hidden])){justify-content:flex-start}
 #board{margin-top:.3rem}
 
 /* friend game results: the one button fills the height of the score panel and is amber, so it is the obvious next step (tinted while waiting, solid when it works) */
-#stats.friend #endbtns{align-self:stretch;display:flex}
-#stats.friend #again{flex:1;margin:0;min-height:3.5rem;font-size:1.2rem;font-weight:700;background:var(--accent);color:var(--on-accent);border:2px solid var(--accent)}
-#stats.friend #again:disabled{background:color-mix(in srgb,var(--accent) 16%,var(--surface-2));color:var(--text);font-size:1rem}
+#game:has(#stats.friend) #endbtns{align-self:stretch;display:flex}
+#game:has(#stats.friend) #again{flex:1;margin:0;min-height:3.5rem;font-size:1.2rem;font-weight:700;background:var(--accent);color:var(--on-accent);border:2px solid var(--accent)}
+#game:has(#stats.friend) #again:disabled{background:color-mix(in srgb,var(--accent) 16%,var(--surface-2));color:var(--text);font-size:1rem}
 #stats.friend #grade{margin:0} /* so the button starts and ends level with the score and the percentage */
 /* previous games: the winner's row is amber with a crown (the crown and its "Winner" label carry the meaning, not just the color) */
 #lbHist .hrow{padding:.2em .5em;border:1px solid transparent;border-radius:6px}
@@ -818,27 +803,38 @@ main:has(#lobby:not([hidden])){justify-content:flex-start}
 #menu #how1{padding:.1em 0 .1em .8em;border:0;border-left:2px solid var(--accent);border-radius:0;background:none}
 #menu #how1 button{padding:.3em 0;border:0;background:none;box-shadow:none;text-decoration:underline;text-underline-offset:3px;color:var(--accent)}
 #menu #how1 #how1x{color:var(--muted)}#menu #how1b{gap:1.2em}
-/* the game: the map is the one framed thing; the airports, guesses, clues and study notes sit on the page */
+/* the game: the map is the one framed thing; the airports, guesses and clues sit on the page */
 #board #menuBack{padding:.3em 0;border:0;background:none;text-align:left;color:var(--muted)}
 #board #menuBack::before{content:"‹ "}
 #board #menuBack:hover:not(:disabled){background:none;color:var(--text)}
 #board #flap{border:0;background:none}
-#board #guesses,#board #cluebox,#board #studybox{padding:.2em 0;border:0;border-radius:0;background:none}
+#board #guesses,#board #cluebox{padding:.2em 0;border:0;border-radius:0;background:none}
 #board #guesses div,#board #cluebox div{margin:0;padding:.5em .2em;border:0;border-bottom:1px solid var(--border);border-radius:0;background:none}
 #board #guesses div:last-child,#board #cluebox div:last-child{border-bottom:0}
 #game #f{border:0;background:none;box-shadow:none}
 #game #f #skip,#game #f #giveup:not(.armed){padding:.2em .1em;border:0;background:none;box-shadow:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 #game #f #skip:hover:not(:disabled){color:var(--text)}
 #game #f #giveup:not(.armed):hover:not(:disabled){color:var(--bad);background:none}
-#game #f #help{border-color:var(--border)}
 /* results: no card around them; Play again is the solid button, the rest are text links (a friend game keeps its big Back to Lobby) */
-#game #stats{border:0;background:none;box-shadow:none}
-#game #stats:not(.friend) #endbtns #again,#game #endbtns #share{border:0;background:none;box-shadow:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
-#game #stats:not(.friend) #endbtns #again:hover,#game #endbtns #share:hover{color:var(--text);filter:none}
-#board #studybox .stmn{border-style:solid;border-width:0 0 0 2px;border-radius:0}
+#game:not(:has(#stats.friend)) #endbtns #again,#game #endbtns #share{border:0;background:none;box-shadow:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+#game:not(:has(#stats.friend)) #endbtns #again:hover,#game #endbtns #share:hover{color:var(--text);filter:none}
+/* after the daily the other way round: Main Menu is the solid button, in the middle, and play again is a text link */
+#game:has(#stats.daily) #endbtns #again{background:var(--accent);color:var(--on-accent);border:2px solid var(--accent);text-decoration:none;font-weight:700}
+#game:has(#stats.daily) #endbtns #again:hover{color:var(--on-accent);filter:brightness(1.1)}
+#game:has(#stats.daily) #endbtns #replay{border:0;background:none;box-shadow:none;color:var(--muted)}
+#game:has(#stats.daily) #endbtns #replay:hover{color:var(--text);filter:none}
 @media (max-width:820px){#menu .msec button,#menu #vsBtn,#menu #customBtn,#menu #nearBtn,#menu #listBtn,#menu #joinrow{width:100%}}
 #game #endbtns button{white-space:nowrap}
-#board #studybox .streport{align-self:flex-start;padding:.2em 0;border:0;background:none;box-shadow:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px}#board #studybox .streport:hover{color:var(--text);filter:none}
+/* results buttons are an icon with its words: share is from Iconoir (MIT licence, https://iconoir.com), home and play again are drawn to match the owner's pictures.
+   A friend game keeps its worded Back to Lobby button. */
+#game:not(:has(#stats.friend)) #endbtns{display:flex;flex-direction:column;align-items:stretch;gap:.35rem}
+#game:not(:has(#stats.friend)) #endbtns button:not([hidden]){display:flex;flex:none;align-items:center;justify-content:flex-start;gap:.7rem;width:100%;min-height:2.6rem;margin:0;padding:.35rem .7rem;font-size:.95rem;text-align:left;text-decoration:none}
+#game:not(:has(#stats.friend)) #endbtns button::before{content:"";flex:none;width:1.35rem;height:1.35rem;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+/* phones: they stay stacked, under the airports */
+@media (max-width:820px){#endbtns{order:1;width:100%}}
+#endbtns #share{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.5'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M18%2022C19.6569%2022%2021%2020.6569%2021%2019C21%2017.3431%2019.6569%2016%2018%2016C16.3431%2016%2015%2017.3431%2015%2019C15%2020.6569%2016.3431%2022%2018%2022Z'%2F%3E%3Cpath%20d%3D'M18%208C19.6569%208%2021%206.65685%2021%205C21%203.34315%2019.6569%202%2018%202C16.3431%202%2015%203.34315%2015%205C15%206.65685%2016.3431%208%2018%208Z'%2F%3E%3Cpath%20d%3D'M6%2015C7.65685%2015%209%2013.6569%209%2012C9%2010.3431%207.65685%209%206%209C4.34315%209%203%2010.3431%203%2012C3%2013.6569%204.34315%2015%206%2015Z'%2F%3E%3Cpath%20d%3D'M15.5%206.5L8.5%2010.5'%2F%3E%3Cpath%20d%3D'M8.5%2013.5L15.5%2017.5'%2F%3E%3C%2Fsvg%3E")}
+#endbtns #again{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M17%2021H7C4.8%2021%203%2019.2%203%2017V10.7C3%209.3%203.7%208%204.9%207.3L9.9%204.3C11.2%203.5%2012.8%203.5%2014.1%204.3L19.1%207.3C20.3%208%2021%209.3%2021%2010.7V17C21%2019.2%2019.2%2021%2017%2021Z'%2F%3E%3Cpath%20d%3D'M9%2013H15'%2F%3E%3Cpath%20d%3D'M9%2017H15'%2F%3E%3C%2Fsvg%3E")}
+#endbtns #replay{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%2021C16.97%2021%2021%2016.97%2021%2012C21%209.5%2020%207.3%2018.4%205.7'%2F%3E%3Cpath%20d%3D'M19.4%202.6V6.6H15.4'%2F%3E%3Cpath%20d%3D'M12.4%203H11.4'%2F%3E%3Cpath%20d%3D'M8.3%203.8C7.7%204.1%207.1%204.4%206.6%204.8'%2F%3E%3Cpath%20d%3D'M4.4%207.3C4.1%207.8%203.8%208.4%203.6%209'%2F%3E%3Cpath%20d%3D'M3.1%2011.6V12.4'%2F%3E%3Cpath%20d%3D'M3.6%2015C3.8%2015.6%204.1%2016.2%204.4%2016.7'%2F%3E%3Cpath%20d%3D'M6.6%2019.2C7.1%2019.6%207.7%2019.9%208.3%2020.2'%2F%3E%3Cpath%20d%3D'M10%208.5L15.8%2012L10%2015.5Z'%2F%3E%3C%2Fsvg%3E")}
 @media (max-width:820px){#menu .msec .lbl{width:100%;margin-left:0;margin-right:0;padding-left:.2em;text-align:left}} /* phones: the section labels line up with their rows */
 /* wide screens: Friends on the left, the dailies in the middle, Practice on the right (phones keep the page order: Daily first) */
 @media (min-width:900px){#menu #msFriends{order:-1}} /* (900px: where the three columns sit side by side) */
@@ -849,10 +845,9 @@ main:has(#lobby:not([hidden])){justify-content:flex-start}
 #menu #msDaily button:first-of-type{background:color-mix(in srgb,var(--accent) 7%,transparent);box-shadow:inset 2px 0 0 var(--accent);padding-left:.6em}
 /* one daily: a single big button, with a quiet link to the harder airports in Custom Game */
 #menu #msDaily button[data-m]{font-size:1.25em;padding:1.1em 1.6em 1.1em .7em}
-#menu #msDaily #harder{display:block;width:16em;margin:.5em auto 0;padding:.3em .2em;border:0;background:none;box-shadow:none;color:var(--muted);font-size:.85em;font-weight:400;text-align:left;text-decoration:underline;text-underline-offset:3px}
+#menu #msDaily #harder{display:block;width:100%;margin:.5em 0 0;padding:.3em 0;border:0;background:none;box-shadow:none;color:var(--muted);font-size:.85em;font-weight:400;text-align:center;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
 #menu #msDaily #harder::after{content:none}
 #menu #msDaily #harder:hover{background:none;color:var(--text)}
-@media (max-width:820px){#menu #msDaily #harder{width:100%}}
 /* How to play: a plain link in the middle of the footer (hidden while the footer asks how the game was; on phones it sits in the row) */
 footer #howBtn{position:absolute;left:50%;transform:translateX(-50%);min-height:0;padding:.3em .6em;border:0;background:none;box-shadow:none;color:var(--muted);font-size:.85em;font-weight:500;text-decoration:none}
 footer #howBtn:hover:not(:disabled){color:var(--text);background:none;filter:none}
@@ -1079,3 +1074,72 @@ footer:has(#fbInline:not([hidden])) #howBtn{display:none}
 .duPop{position:fixed;z-index:50;font-size:1.9rem;pointer-events:none;animation:dupop 1.6s ease-out forwards}
 @keyframes dupop{0%{transform:translate(-50%,0) scale(.4);opacity:0}15%{transform:translate(-50%,-.5em) scale(1.2);opacity:1}100%{transform:translate(-50%,-2.6em) scale(1);opacity:0}}
 @media (prefers-reduced-motion:reduce){#duLoc .duLocNear g{animation:none}.duPop{animation-duration:.01s}}
+/* the answer row: text box, Guess, then Skip over Give up as icons (Iconoir, MIT licence), all one height. The words stay in the buttons, at size 0, as their names. */
+#game #f{--row:4.2rem;flex-wrap:nowrap;align-items:flex-start;gap:.6rem}
+#game #f #gwrap{align-self:flex-start}#game #f #gwrap input{height:var(--row);align-self:stretch}
+#game #f #acts{display:grid;flex:none;width:auto;height:var(--row);grid-template-columns:6.4rem 2.8rem;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:.3rem .5rem}
+#game #f #acts #go{grid-column:1;grid-row:1/3;width:100%;height:100%;min-height:0;margin:0;padding:0}
+#game #f #acts #skip{grid-column:2;grid-row:1}#game #f #acts #giveup{grid-column:2;grid-row:2}
+#game #f #acts #skip,#game #f #acts #giveup{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;margin:0;padding:0;border:1px solid var(--border);font-size:0;line-height:1;text-decoration:none}
+#game #f #acts #skip::before,#game #f #acts #giveup::before{content:"";width:1.3rem;height:1.3rem;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+#game #f #acts #giveup .lbl{display:none}
+/* a first press on the flag arms it: it turns red and asks */
+#game #f #acts #giveup.armed{border-color:var(--bad)}#game #f #acts #giveup.armed::before{content:"Sure?";width:auto;height:auto;background:none;-webkit-mask:none;mask:none;font-size:.75rem;font-weight:700}
+#f #skip{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.8'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M7.90039%208.07954C7.90039%203.30678%2015.4004%203.30682%2015.4004%208.07955C15.4004%2011.4886%2011.9913%2010.8067%2011.9913%2014.8976'%2F%3E%3Cpath%20d%3D'M12%2019.01L12.01%2018.9989'%2F%3E%3C%2Fsvg%3E")}
+#f #giveup{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.8'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M18%207V17'%2F%3E%3Cpath%20d%3D'M6.97179%205.2672C6.57832%204.95657%206%205.23682%206%205.73813V18.2619C6%2018.7632%206.57832%2019.0434%206.97179%2018.7328L14.9035%2012.4709C15.2078%2012.2307%2015.2078%2011.7693%2014.9035%2011.5291L6.97179%205.2672Z'%2F%3E%3C%2Fsvg%3E")}
+@media (max-width:820px){#game #f{--row:6rem}#game #f #acts{grid-template-columns:6rem 3rem}} /* phones: a taller row, so both icon buttons stay big enough to tap */
+/* the way back to the menu: a house in the top left corner, where people look for it. Hidden after a game, when the Home button is there instead. */
+#game #board #menuBack{position:absolute;top:1.3rem;left:.5rem;z-index:5;display:flex;align-items:center;justify-content:center;width:2.4rem;height:2.4rem;min-height:0;margin:0;padding:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--muted);font-size:0;--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M17%2021H7C4.8%2021%203%2019.2%203%2017V10.7C3%209.3%203.7%208%204.9%207.3L9.9%204.3C11.2%203.5%2012.8%203.5%2014.1%204.3L19.1%207.3C20.3%208%2021%209.3%2021%2010.7V17C21%2019.2%2019.2%2021%2017%2021Z'%2F%3E%3Cpath%20d%3D'M9%2013H15'%2F%3E%3Cpath%20d%3D'M9%2017H15'%2F%3E%3C%2Fsvg%3E")}
+#game #board #menuBack::before{content:"";width:1.4rem;height:1.4rem;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+#game #board #menuBack:hover:not(:disabled){color:var(--text);background:var(--surface-2)}
+#game #board.over #menuBack{display:none}
+#board #flap{grid-row:1/3}
+@media (max-width:820px){#game #board #menuBack{left:.25rem;width:2.25rem;height:2.25rem}main:has(#game:not([hidden])) h1{padding-left:2.6rem}}
+#round{display:none} /* no game name beside the logo */
+#game #board #guesses b,#game #board #cluebox b,#game #board #guesses div,#game #board #cluebox div{text-align:left;justify-content:flex-start;align-self:stretch} /* guesses and clues line up on the left */
+#game #board #guesses,#game #board #cluebox{text-align:left}
+#game #board #guesses b,#game #board #cluebox b{display:block;flex:none;width:100%;grid-column:1/-1;font-size:1.2rem;font-weight:800;letter-spacing:.06em;margin-bottom:.15rem} /* the two headings: large and easy to find */
+#game #board #menuBack{display:none} /* the logo leads home instead */
+main:has(#game:not([hidden])) h1{padding-left:0;cursor:pointer}
+#phone{display:none}
+@media (pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:500px){body>*{display:none!important}body>#phone{display:block!important;margin:30vh auto 0;padding:0 1.5rem;text-align:center}} /* phones: not ready yet */
+main:has(#game:not([hidden])) h1.top svg,main:has(#lobby:not([hidden])) h1.top svg{width:260px;max-width:80vw} /* logo sized to the game layout */
+main:has(#game:not([hidden])) h1.top{margin:.2rem 0 .6rem;cursor:auto}
+/* region clue: map button and its popup */
+#game #board #cluebox .regbtn{display:inline-block;width:1.9rem;height:1.9rem;min-height:0;margin:0 0 0 .5rem;padding:0;vertical-align:middle;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--muted);--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 19l-5.21 1.737A.6.6 0 013 20.167V5.432a.6.6 0 01.41-.569L9 3m0 16l6 2M9 19V3m6 18l5.59-1.863a.6.6 0 00.41-.57V3.833a.6.6 0 00-.79-.57L15 5m0 16V5m0 0L9 3'/%3E%3C/svg%3E")}
+#game #board #cluebox .regbtn::before{content:"";display:block;width:1.2rem;height:1.2rem;margin:auto;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+#game #board #cluebox .regbtn:hover{color:var(--accent);background:var(--surface-2)}
+#regDlg{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:1.2em 1.4em;width:min(40em,92vw)}
+#regDlg::backdrop{background:rgba(0,0,0,.6)}
+#regDlg svg{display:block;width:100%;height:auto;margin-top:1.8rem} /* room for the × */
+.smap path{fill:var(--bg);stroke:color-mix(in srgb,var(--muted) 40%,var(--bg));stroke-width:1px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.smap path.on{fill:color-mix(in srgb,var(--amber) 10%,var(--bg));stroke:color-mix(in srgb,var(--amber) 70%,var(--bg));stroke-width:1.4px}.smap path.st{fill:color-mix(in srgb,var(--amber) 28%,var(--bg));stroke:var(--amber)}
+#regDlg .smap path:hover{fill:color-mix(in srgb,var(--text) 10%,var(--bg))}#regDlg .smap path.on:hover{fill:color-mix(in srgb,var(--amber) 40%,var(--bg))}
+.smap.hasco path.st{display:none} /* the counties draw this state; its coarser outline would show as a second edge */
+.smap path.co{fill:color-mix(in srgb,var(--amber) 8%,var(--bg));stroke:color-mix(in srgb,var(--amber) 45%,var(--bg));stroke-width:.7px}.smap path.co.mine{fill:color-mix(in srgb,var(--amber) 55%,var(--bg));stroke:var(--amber);stroke-width:1.4px}
+#regDlg .smap path.co:hover{fill:color-mix(in srgb,var(--text) 18%,var(--bg))}#regDlg .smap path.co.mine:hover{fill:color-mix(in srgb,var(--amber) 70%,var(--bg))}
+.smap circle{fill:var(--text);stroke:var(--bg);stroke-width:2px;vector-effect:non-scaling-stroke;pointer-events:none}
+#regTip{position:fixed;z-index:1;pointer-events:none;white-space:nowrap;padding:.25em .6em;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);color:var(--text);font-size:.9rem}#regTip[hidden]{display:none}
+#regDlg #regClose{position:absolute;top:.4em;right:.4em;width:2.2rem;height:2.2rem;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--muted);font-size:1.6rem;line-height:1}
+#regDlg #regClose:hover{color:var(--text);background:none}
+/* clue map in the Clues column, and the tiny map / text switch */
+#game #board #cluebox{position:relative}
+#game #board #cluebox .cmode{position:absolute;top:.45rem;right:0;display:flex;align-items:center;gap:.25rem;width:auto;min-height:0;margin:0;padding:.15rem;border:0;background:none;box-shadow:none;color:var(--muted)}
+.cmode::before,.cmode::after{content:"";width:.8rem;height:.8rem;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+.cmode::before{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 19l-6 2V5l6-2m0 16l6 2M9 19V3m6 18l6-2V3l-6 2m0 16V5M9 3l6 2'/%3E%3C/svg%3E")}
+.cmode::after{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 6h18M3 12h12M3 18h16'/%3E%3C/svg%3E")}
+.cmode i{position:relative;width:1.5rem;height:.8rem;border-radius:1rem;background:var(--border)}
+.cmode i::after{content:"";position:absolute;top:.1rem;left:.1rem;width:.6rem;height:.6rem;border-radius:50%;background:var(--amber);transition:transform .2s}
+.cmode[aria-checked="true"] i::after{transform:translateX(.7rem)}
+.cmode[aria-checked="false"]::before,.cmode[aria-checked="true"]::after{color:var(--amber);background:var(--amber)}
+#game #board #cluebox .cmapbtn{display:block;width:100%;max-width:22em;min-height:0;margin:.3rem 0 0;padding:0;border:0;background:none;box-shadow:none;cursor:zoom-in}
+.cmapbtn .smap{display:block;width:100%;height:auto}
+#cluebox .ccap{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.95rem;line-height:1.5;color:var(--text);text-align:left}
+#cluebox .cmapbtn+.ccap{margin-top:.5rem;font-weight:700;font-size:1.05rem}
+#regDlg .ccap{display:block;text-align:center;font-size:1rem;line-height:1.5}#regDlg .zwrap+.ccap{margin-top:.6rem;font-weight:700;font-size:1.2rem}
+#regTip{z-index:2}
+.smap{cursor:grab;touch-action:none;user-select:none}.smap:active{cursor:grabbing} /* drag to move, wheel to zoom */
+.zwrap{position:relative}
+.zbtns{position:absolute;right:0;bottom:0;display:flex;flex-direction:column;gap:.3rem}
+#regDlg .zbtns button{width:2.2rem;height:2.2rem;min-height:0;margin:0;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);box-shadow:none;color:var(--text);font-size:1.3rem;line-height:1}
+#regDlg .zbtns button:hover{color:var(--accent)}

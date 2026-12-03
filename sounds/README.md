@@ -7,6 +7,7 @@ Drop your audio files in this folder with **exactly these names** and a `.wav` (
 | `streak1.wav` | You solve a round that is not part of a streak | Happy, short (about 1 second): a bright chime |
 | `streak2.wav` to `streak4.wav` | You solve 2, 3 or 4 rounds in a row | Each a bit bigger than the one before |
 | `streak5.wav` | You solve all 5 in a row (it is also the end-of-game sound) | The big one |
+| `victorystreak1.wav`, `victorystreak2.wav` | One of the two, picked at random, plays together with `streak5` on a perfect run | |
 | `end_game.wav` | The game ends and the last round was not a 5-in-a-row | A short sign-off |
 | `correct.wav` | A right answer in the lobby trivia | Short and light |
 | `wrong.wav` | A wrong guess, or a wrong trivia answer | "Bum-bump": two quick descending notes (about 0.5 s) |

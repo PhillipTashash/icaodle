@@ -10,6 +10,7 @@ test
 build-airports.js
 build-states.js
 build-state-shapes.js
+build-counties.js
 *.md
 !sounds/README.md
 Dockerfile

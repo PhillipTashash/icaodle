@@ -1,7 +1,7 @@
 // sfx.mjs — all game audio, in one place. ES module; nothing touches window/document at import time, so it is SSR-safe.
 //
 // Pack: "mechanical" (uisfx). The game is styled as an airport departure board (split-flap tiles, signage amber), and this
-// pack's switches, relays and firm detents match that. Your own files in /sounds (correct, wrong, lost, skip, flap, streak1-5, end_game)
+// pack's switches, relays and firm detents match that. Your own files in /sounds (correct, wrong, lost, skip, flap, streak1-5, victorystreak1-2, end_game)
 // still win over the pack when they exist; the pack's cues cover everything else and replace the old synthesized beeps.
 export const PACK = "mechanical";
 export const KEY = "icaodle:sound"; // localStorage: { enabled, volume }, saved on every change
@@ -20,6 +20,7 @@ export const EVENTS = {
   streak3: { file: "streak3", cue: "streak" },    // 3 in a row
   streak4: { file: "streak4", cue: "streak" },    // 4 in a row
   streak5: { file: "streak5", cue: "achievement" }, // all 5 in a row (the end-of-game sound for a perfect run)
+  victorystreak1: { file: "victorystreak1", cue: "achievement" }, victorystreak2: { file: "victorystreak2", cue: "achievement" }, // ...with one of these on top
   endGame: { file: "end_game", cue: "complete" }, // the game is over and the last round wasn't a 5-in-a-row
   wrong: { file: "wrong", cue: "error" },         // wrong guess
   skip: { file: "skip", cue: "skip-next" },       // a guess passed with Skip

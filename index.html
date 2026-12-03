@@ -5,10 +5,11 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#0d1014">
 <link rel="stylesheet" href="/style.css">
+<div id="phone"><h2>ICAOdle isn't ready for phones yet</h2><p>We're still working on it. For now, please play on a computer.</p></div>
 <main>
 <h1 class="top">
   <!-- Logo: four split-flap tiles spelling ICAO + "dle". Link to "/" = back to the menu (progress is saved in localStorage). -->
-  <a href="/" title="Back to menu" aria-label="ICAOdle, back to menu"><svg width="190" height="48" viewBox="0 0 250 56" role="img">
+  <a href="/" title="Back to menu" aria-label="ICAOdle, back to menu"><svg width="190" height="48" viewBox="0 0 244 56" role="img">
     <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset=".49" stop-color="#262c38"/><stop offset=".5" stop-color="#0d1014"/><stop offset=".51" stop-color="#1a1f28"/></linearGradient></defs>
     <g font-family="monospace" font-weight="bold" font-size="34" fill="#ffb81c" text-anchor="middle">
       <g class="tile"><rect x="2" y="4" width="40" height="48" rx="5" fill="url(#lg)"/><text x="22" y="39">I</text></g>
@@ -16,7 +17,7 @@
       <g class="tile"><rect x="94" y="4" width="40" height="48" rx="5" fill="url(#lg)"/><text x="114" y="39">A</text></g>
       <g class="tile"><rect x="140" y="4" width="40" height="48" rx="5" fill="url(#lg)"/><text x="160" y="39">O</text></g>
     </g>
-    <text x="188" y="40" font-family="system-ui,sans-serif" font-weight="bold" font-size="30" fill="#e8eaee">dle</text></svg></a>
+    <text x="188" y="39" font-family="system-ui,sans-serif" font-weight="bold" font-size="34" fill="#e8eaee">dle</text></svg></a>
   <small id="round"></small></h1>
 <div id="sr" class="sr" role="status" aria-live="polite" aria-atomic="true"></div><!-- screen-reader announcements (new clue, guess result, round result); see say() -->
 <div id="menu">
@@ -27,7 +28,7 @@
   <div class="msec" id="msDaily">
   <div class="lbl">Daily</div>
   <button data-m="easy">Play the daily<small>Five major US airports</small></button>
-  <button type="button" id="harder" class="ghost">Want it harder? Try Custom Game</button>
+  <button type="button" id="harder" class="ghost">Up for a challenge? Try Custom Game</button>
   </div>
   <div class="msec" id="msFriends">
   <div class="lbl">Friends</div>
@@ -106,23 +107,16 @@
   <p id="askMsg"></p>
   <div id="askBtns"><button id="askOk">Okay</button><button id="askNo" class="ghost">Cancel</button></div>
 </dialog>
-<dialog id="reportDlg" aria-labelledby="rpTitle">
-  <div id="rpForm">
-    <p><b id="rpTitle">Report incorrect info</b></p>
-    <p id="rpAbout"></p>
-    <label for="rpText">What is wrong, and what should it say?</label>
-    <textarea id="rpText" maxlength="500" rows="5"></textarea>
-    <div id="rpMsg" role="status"></div>
-    <div id="rpBtns"><button id="rpSend">Submit</button><button id="rpCancel" class="ghost">Cancel</button></div>
-  </div>
-  <div id="rpThanks" hidden><p><b>Thank you for your contribution!</b></p><p>We read every report and use them to fix the notes.</p><button id="rpDone">Close</button></div>
-</dialog>
-<dialog id="shareDlg" aria-labelledby="shTitle">
-  <p><b id="shTitle">Share your result</b></p>
+<dialog id="shareDlg" aria-label="Share your result">
+  <button id="shClose" type="button" aria-label="Close" title="Close">×</button>
   <img id="shImg" alt="Your result card: your score and a row of colored squares">
   <div id="shBtns"><button id="shLink">Copy link</button><button id="shX" class="ghost">Share on X</button><button id="shInsta" class="ghost">Instagram</button><button id="shSave" class="ghost">Save image</button><button id="shMore" class="ghost" hidden>More…</button></div>
   <div id="shMsg" role="status"></div>
-  <button id="shClose" class="ghost">Close</button>
+</dialog>
+<dialog id="regDlg" aria-label="Region map">
+  <button id="regClose" type="button" aria-label="Close" title="Close">×</button>
+  <div id="regBody"></div>
+  <span id="regTip" aria-hidden="true" hidden></span>
 </dialog>
 <dialog id="tmo" aria-labelledby="tmoTitle">
   <h3 id="tmoTitle">Server Timeout</h3>
@@ -206,15 +200,15 @@
 </dialog>
 <div id="game" hidden>
   <div id="vsTimer" hidden></div>
-  <div id="board"><div id="lcol"><button id="menuBack" type="button" title="Back to the main menu">Main Menu</button><div id="flap"></div>
-</div><div id="map" role="region" aria-label="Satellite map of the mystery airport. It is a picture, so there is no text version; the City and state format in Custom Game is a text-only way to play."></div><div id="col"><div id="guesses"></div><div id="cluebox"></div><div id="studybox" hidden></div></div></div>
-  <form id="f"><button type="button" id="help" class="ghost" aria-label="How to play" aria-haspopup="dialog" title="How to play">?</button><span id="gwrap"><input id="g" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ICAO" aria-label="ICAO code, with or without the K, for example KLAX or LAX"><span id="notScored" hidden>Daily repeat, just for fun. No score.</span></span> <div id="acts"><button id="go">Guess</button><button id="skip" type="button" class="ghost" title="Pass this guess (costs a guess). On your last guess it gives up the round.">Skip (costs a guess)</button><button id="giveup" type="button" class="ghost" title="Give up this round (counts as a loss)"><span class="lbl">Give up (0 points)</span><span class="lbl alt">Are you sure?</span></button></div></form>
+  <div id="board"><div id="lcol"><button id="menuBack" type="button" title="Back to the main menu">Main Menu</button><div id="flap"></div><div id="endbtns"><button id="again" hidden>Home</button><button id="replay" hidden>Play Again</button><button id="share" hidden>Share</button></div>
+</div><div id="map" role="region" aria-label="Satellite map of the mystery airport. It is a picture, so there is no text version; the City and state format in Custom Game is a text-only way to play."></div><div id="col"><div id="guesses"></div><div id="cluebox"></div></div>
   <div id="stats" hidden>
     <div id="grade" role="img"><div class="letter"></div><div class="pct"></div></div>
-    <div id="result"><div id="statline"></div><div id="bestline" title="Most rounds solved on the first guess in a row"></div><div id="quip"></div></div>
+    <div id="result"><div id="statline"></div><div id="bestline" title="Most rounds solved on the first guess in a row"></div></div>
     <div id="chartbox" hidden><canvas id="chart" width="600" height="220" role="img" aria-label="Score distribution"></canvas><p id="chartSum"></p></div>
-    <div id="endbtns"><button id="replay" hidden>Play again</button><button id="again" hidden>Main Menu</button><button id="share" hidden>Share</button></div>
   </div>
+  </div>
+  <form id="f"><span id="gwrap"><input id="g" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ICAO" aria-label="ICAO code, with or without the K, for example KLAX or LAX"><span id="badCode" role="alert"></span><span id="notScored" hidden>Daily repeat, just for fun. No score.</span></span> <div id="acts"><button id="go">Guess</button><button id="skip" type="button" class="ghost" title="Guess">Skip (costs a guess)</button><button id="giveup" type="button" class="ghost" title="Give up"><span class="lbl">Give up (0 points)</span><span class="lbl alt">Are you sure?</span></button></div></form>
   <div id="choices" hidden tabindex="-1" role="group" aria-label="Final guess: pick the airport code"></div>
   <div id="pcol"></div>
   <div id="msg"></div>
@@ -287,7 +281,7 @@ const howAuto=()=>{clearInterval(HST);HST=setInterval(()=>howGo(HS+1),4000)};
 [...$("howDots").children].forEach((d,k)=>d.onclick=()=>{howGo(k);howAuto()});
 $("howDlg").addEventListener("close",()=>clearInterval(HST));
 const openHow=()=>{snd("open");howDone();howGo(0);howAuto();$("howDlg").showModal()};
-$("help").onclick=$("howBtn").onclick=$("how1go").onclick=openHow;
+$("howBtn").onclick=$("how1go").onclick=openHow;
 $("how1x").onclick=howDone;
 $("howX").onclick=()=>{snd("back");$("howDlg").close()};
 $("howOk").onclick=()=>{if(HS<$("howSlides").children.length-1){howGo(HS+1);howAuto()}else{snd("back");$("howDlg").close()}};
@@ -307,6 +301,7 @@ const dateTag=()=>!PRACTICE&&DAY&&DAY!==TODAY?" · "+dayText(DAY,true):""; // e.
 const menuUrl=()=>DAY&&!PRACTICE&&DAY!==TODAY?"/?day="+DAY:"/"; // finishing or leaving an earlier-day game returns to that day on the menu
 // Our own Okay / Cancel popup (instead of the browser's): ask("text") resolves true for Okay, false for Cancel.
 function ask(msg,ok="Okay",title="Are you sure?",single=false){return new Promise(res=>{const d=$("askDlg"),done=v=>{d.close();res(v)};$("askNo").hidden=single;$("askMsg").textContent=msg;$("askOk").textContent=ok;$("askTitle").textContent=title;$("askOk").onclick=()=>done(true);$("askNo").onclick=()=>done(false);d.oncancel=e=>{e.preventDefault();done(false)};d.showModal()})}
+document.querySelector("h1.top a").onclick=e=>{if(!$("game").hidden||!$("lobby").hidden){e.preventDefault();$("menuBack").click()}}; /* the logo is the way home; mid-game it asks first */
 $("menuBack").onclick=async()=>{if(PRACTICE&&S&&S.i<PER&&!await ask(ROOM?(VSD&&VSD.owner?"You're the host. Leaving closes the lobby for everyone.":"Leave this game? You'll drop out for everyone."):REDO?"Leave this round? A repeat of the daily isn't saved.":"Leave this practice game? Practice games aren't saved.","Main Menu","Possible Pilot Deviation"))return;await vsLeave();location.href=menuUrl()};
 // Settings: the gear fades the sound and particle controls in above it; a click elsewhere or Escape tucks them away again.
 const setOpen=on=>{$("soundctl").classList.toggle("open",on);$("gear").setAttribute("aria-expanded",String(on))};
@@ -459,7 +454,7 @@ fetch("/api/states").then(r=>r.json()).then(list=>{
       if((seat||p.get("auto"))&&$("vsName").value)vsGo({action:"join",code:getCode()}); // coming back to your seat (or auto=1, the reload that starts a rematch): straight back in
       else openAsk()})}}); // a new visitor to an invite link picks a name first
 document.querySelectorAll("#menu button[data-m]").forEach(b=>b.onclick=()=>start(b.dataset.m,"map","")); // daily: map, all states
-// "Want it harder?" (Hard and Extra Hard used to be dailies; they're Custom Game difficulties now) opens Custom Game on Hard. After that it's gone for good,
+// "Up for a challenge?" (Hard and Extra Hard used to be dailies; they're Custom Game difficulties now) opens Custom Game on Hard. After that it's gone for good,
 // and the first time it also shows the difficulty tour (hardTip).
 const remember=k=>{try{localStorage[k]=1}catch{}},remembered=k=>{try{return !!localStorage[k]}catch{return true}};
 $("harder").hidden=remembered("icaoHarder");
@@ -1358,15 +1353,57 @@ SAVE=PRACTICE?null:`icaodle${DAY}${MODE}${FMT=="city"?"-city":""}`; // practice 
   else{try{await loadMaps()}catch{return mapFail("The map couldn't load.")} // Google Maps blocked or offline: offer the text format instead of a dead end
     map=new google.maps.Map($("map"),{mapTypeId:"satellite",disableDefaultUI:true,zoomControl:true,styles:[{elementType:"labels",stylers:[{visibility:"off"}]},{featureType:"road",elementType:"labels",stylers:[{visibility:"on"}]}],gestureHandling:matchMedia("(pointer:coarse)").matches?"cooperative":"greedy",center:{lat:39,lng:-98},zoom:4})}
   show();focusInput()}
-// Right column: Guesses (used/4), and under it Clues. Each miss unlocks the next clue and it pops in: region, then city/state, then the first letter.
+// Right column: Guesses (used/4), and under it Clues. Each miss unlocks the next clue and it pops in: region, then city/state, then the airport's name.
 const REGION={};
 for(const [r,list] of Object.entries({"Pacific Northwest":"WA OR","West Coast":"CA","Mountain West":"ID MT WY CO UT NV","Southwest":"AZ NM TX OK","Great Plains":"ND SD NE KS","Midwest":"MN IA MO WI IL IN MI OH","South":"AR LA MS AL TN KY","Southeast":"FL GA SC NC VA WV","Mid-Atlantic":"NY NJ PA DE MD DC","New England":"ME NH VT MA RI CT",Alaska:"AK",Hawaii:"HI"}))for(const st of list.split(" "))REGION[st]=r;
 let DOTS=null; // the locator map's dots, fetched once for City and state games
-const CITY_KEYS=[["region"],["loc"],["name","first","last"]]; // City and state: 2nd clue = nearest big airport + locator map; 3rd adds the last letter
+const CITY_KEYS=[["region"],["loc"],["name","last"]]; // City and state: 2nd clue = nearest big airport + locator map; 3rd adds the last letter
 function dotMap(t){if(!DOTS)return"";const D=DOTS,x=Math.round((t[4]-D.lon0)/(D.lon1-D.lon0)*D.w),y=Math.round((D.lat1-t[3])/(D.lat1-D.lat0)*D.h);
   return `<svg class="dotmap" viewBox="0 0 ${D.w} ${D.h}" role="img" aria-label="Map of the airports with the answer highlighted"><path d="${D.d}"/><circle class="tg" cx="${x}" cy="${y}" r="3"/><circle class="ring" cx="${x}" cy="${y}" r="8"/></svg>`}
+// The clue map (map format, lower 48): 1st clue outlines the region; 2nd zooms to the state, shows its counties and fills the airport's; 3rd stays there
+// and a dot marks the airport itself.
+const lower48=t=>!!REGION[t[2]]&&!["AK","HI"].includes(t[2]); // the state shapes only cover the lower 48
+let dotsLoad=null;const getDots=()=>dotsLoad||=fetch("/api/dots?v=3").then(r=>r.json()).then(d=>DOTS=d).catch(()=>{dotsLoad=null});
+let clueMode="map";try{clueMode=localStorage.icaoClues||"map"}catch{}
+// The words sit under the map, never on it, where they were hard to read: city from the 2nd clue, airport name from the 3rd.
+const mapCaps=(t,n)=>(n>1?[t[1]+", "+t[2],...(n>2?[t[6]]:[])]:[]).map(x=>`<span class="ccap" title="${esc(x)}">${esc(x)}</span>`).join("");
+const cityXY=t=>[(t[4]-DOTS.lon0)/(DOTS.lon1-DOTS.lon0)*DOTS.w,(DOTS.lat1-t[3])/(DOTS.lat1-DOTS.lat0)*DOTS.h];
+const COUNTIES={},countyLoad={};
+const getCounties=st=>countyLoad[st]||=fetch("/api/counties?st="+st).then(r=>r.ok?r.json():Promise.reject()).then(d=>COUNTIES[st]=d).catch(()=>{delete countyLoad[st]});
+const nums=d=>d.match(/-?[\d.]+/g).map(Number);
+function bbox(d){const v=nums(d),xs=v.filter((_,i)=>!(i%2)),ys=v.filter((_,i)=>i%2);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}
+// The county the airport sits in. A shoreline airport can fall just outside every outline, so then it's the county with the nearest border point.
+function countyOf(t){const list=COUNTIES[t[2]];if(!list)return null;const [x,y]=cityXY(t);
+  const inside=d=>d.split("M").slice(1).reduce((hit,r)=>{const v=nums(r);for(let i=0,j=v.length-2;i<v.length;j=i,i+=2)if(v[i+1]>y!=v[j+1]>y&&x<(v[j]-v[i])*(y-v[i+1])/(v[j+1]-v[i+1])+v[i])hit=!hit;return hit},false);
+  const far=d=>{const v=nums(d);let m=1e9;for(let i=0;i<v.length;i+=2)m=Math.min(m,Math.hypot(v[i]-x,v[i+1]-y));return m};
+  return list.find(c=>inside(c[1]))||list.reduce((a,b)=>far(b[1])<far(a[1])?b:a)}
+function clueView(t,n){const D=DOTS,A=D.w/D.h;if(n<2)return[0,0,D.w,D.h];
+  const [x0,y0,x1,y1]=bbox(D.states[t[2]]),w=Math.max(6,(x1-x0)*1.15,(y1-y0)*1.15*A);
+  return[(x0+x1-w)/2,(y0+y1-w/A)/2,w,w/A]} /* the 3rd clue stays here too: only the dot is new */
+// px = the width the map is drawn at, so the dot keeps one size at every zoom; from = the view to zoom in from
+function clueSvg(t,n,px,from){const D=DOTS,r=REGION[t[2]],el=(tag,a)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in a)e.setAttribute(k,a[k]);return e};
+  const rank=st=>n>1?(st==t[2]?2:0):REGION[st]===r?1:0, /* the region lights up only on the 1st clue; after the zoom, only the state */svg=el("svg",{class:"smap","aria-hidden":"true"});
+  svg.append(...Object.entries(D.states).sort(([a],[b])=>rank(a)-rank(b)).map(([st,d])=>{const p=el("path",{d,class:["","on","on st"][rank(st)]});p.dataset.st=st;return p})); // highlighted last, so neighbors don't paint over their outline
+  if(n>1&&COUNTIES[t[2]]){const mine=countyOf(t);svg.classList.add("hasco");svg.append(...[...COUNTIES[t[2]]].sort((a,b)=>(a==mine)-(b==mine)).map(c=>{const p=el("path",{d:c[1],class:c==mine?"co mine":"co"});p.dataset.name=c[0];return p}))}
+  const [x,y]=cityXY(t),dot=n>2?el("circle",{cx:x,cy:y}):null;if(dot)svg.append(dot);
+  let cur;const set=v=>{cur=v;svg.setAttribute("viewBox",v.join(" "));dot?.setAttribute("r",4*v[2]/px)};
+  const to=clueView(t,n);
+  // The player can zoom (wheel, or the popup's + and − buttons) and drag; the view's center stays on the country. Touching the map ends the zoom-in animation.
+  let held=false,from0=null,moved=false;
+  const keep=(x,y,w,h)=>set([Math.max(-w/2,Math.min(D.w-w/2,x)),Math.max(-h/2,Math.min(D.h-h/2,y)),w,h]);
+  svg.zoom=(f,fx=.5,fy=.5)=>{held=true;const w=Math.max(3,Math.min(D.w*1.2,cur[2]*f)),h=cur[3]*w/cur[2];keep(cur[0]+fx*(cur[2]-w),cur[1]+fy*(cur[3]-h),w,h)};
+  svg.addEventListener("wheel",e=>{e.preventDefault();const r=svg.getBoundingClientRect();svg.zoom(Math.exp(e.deltaY*.0015),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
+  svg.onpointerdown=e=>{if(e.button)return;from0=[e.clientX,e.clientY,...cur];moved=false};
+  svg.onpointermove=e=>{if(!from0||!(e.buttons&1))return;const [x,y,vx,vy,w,h]=from0,dx=e.clientX-x,dy=e.clientY-y;
+    if(!moved){if(Math.hypot(dx,dy)<4)return;moved=held=true;svg.setPointerCapture(e.pointerId)}
+    const k=w/svg.getBoundingClientRect().width;keep(vx-dx*k,vy-dy*k,w,h)};
+  svg.onpointerup=svg.onpointercancel=()=>from0=null;
+  svg.onclick=e=>{if(moved){moved=false;e.stopPropagation()}}; // the end of a drag isn't a click (which would open the popup)
+  if(!from||matchMedia("(prefers-reduced-motion: reduce)").matches){set(to);return svg}
+  set(from);let t0;const step=now=>{if(held)return;t0??=now;const p=Math.min(1,(now-t0)/900),e=p<.5?2*p*p:1-2*(1-p)**2,w=from[2]*(to[2]/from[2])**e,h=w*to[3]/to[2],mid=i=>from[i]+from[i+2]/2+(to[i]+to[i+2]/2-from[i]-from[i+2]/2)*e;
+    set(p<1?[mid(0)-w/2,mid(1)-h/2,w,h]:to);if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step);return svg}
 const nearClue=t=>{const n=t[9];return (n?`${esc(n[2])} mi ${esc(n[3])} of ${esc(n[0])}<br>(${esc(n[1])})`:"")+dotMap(t)};
-const CLUE_KEYS=[["region"],["loc"],["name","first"]]; // 1st miss: region (and the map gains place names); 2nd: city/state; 3rd: the airport name with its city blanked out, plus the first letter
+const CLUE_KEYS=[["region"],["loc"],["name"]]; // 1st miss: region (and the map gains place names); 2nd: city/state; 3rd: the airport's name
 // One guess as markup. Stored form: "KDEN", "skip", or "KDEN cold↑270" with an optional " 523 mi". The arrow is turned to the bearing and followed by
 // a compass point (NE), so direction never relies on the arrow alone; screen readers get the three-digit bearing. Each part stays on one line ("523 mi" never splits).
 const COMPASS=["N","NE","E","SE","S","SW","W","NW"];
@@ -1379,15 +1416,21 @@ function guessHTML(g){
 let seenClues={i:-1,n:0}; // how many clues of this round were already showing, so only a newly unlocked one pops up
 function side(){
   const t=today[S.i],f=S.fails,KEYS=FMT=="city"?CITY_KEYS:CLUE_KEYS,n=Math.min(f,KEYS.length), // every miss (or skip) unlocks the next clue; the last guess has all three
-  val={region:esc(REGION[t[2]]||t[2]),
+  val={region:esc(REGION[t[2]]||t[2])+(FMT=="city"&&lower48(t)?`<button type="button" class="regbtn" aria-label="Show this region on a map" title="Show on map"></button>`:""), /* the map only draws the lower 48 */
+  
     loc:FMT=="city"?nearClue(t):`${esc(t[1])}, ${esc(t[2])}`, // the city format already shows the city, so its 2nd clue is the nearest big airport and a locator map
     last:`Ends with ${esc([...new Set([t[0],...ALT(t).map(x=>x[0])].map(x=>x[3]))].join(" or "))}`,
-    first:`Starts with ${esc([...new Set([t[0],...ALT(t).map(x=>x[0])].map(x=>x[1]))].join(" or "))}`, // the letter after the K (every right answer's, when a city has several airports)
-    name:esc(t[6]).replace(new RegExp(t[1].split(/[^A-Za-z]+/).filter(w=>w.length>2).join("|")||"$^","gi"),m=>"_".repeat(m.length))}, // the airport's name with any city word blanked
+    name:esc(t[6])},
   known=seenClues.i===S.i?seenClues.n:n; // after a reload, or a new round, nothing counts as new
   seenClues={i:S.i,n};
   $("guesses").innerHTML=`<b>Guesses</b>`+Array.from({length:TRIES},(_,k)=>`<div>${guessHTML((S.guesses||[])[k])}</div>`).join("");
-  $("cluebox").innerHTML="<b>Clues</b>"+KEYS.slice(0,n).map((ks,j)=>`<div${j>=known?' class="pop"':""}>${ks.map(k=>val[k]).join("<br>")}</div>`).join("");
+  const can=FMT!="city"&&lower48(t);if(can&&!DOTS)getDots().then(()=>{if(DOTS&&S&&S.i<PER)side()});
+  if(can&&!COUNTIES[t[2]])getCounties(t[2]).then(()=>{if(COUNTIES[t[2]]&&S&&S.i<PER&&S.fails>1)side()}); // fetched ahead, so it's there by the 2nd clue
+  const asMap=can&&DOTS&&clueMode!="text",clues=KEYS.slice(0,n).map(ks=>ks.map(k=>val[k]).join("<br>"));
+  $("cluebox").innerHTML="<b>Clues</b>"+(can?`<button type="button" class="cmode" role="switch" aria-checked="${clueMode=="text"}" aria-label="Show clues as text" title="Map or text clues"><i></i></button>`:"")+
+    (asMap?(n?'<button type="button" class="cmapbtn" aria-label="Enlarge the clue map" title="Enlarge"></button>':"")+mapCaps(t,n)+clues.map((h,j)=>`<span class="sr${j>=known?" pop":""}">${h}</span>`).join("")
+      :clues.map((h,j)=>`<div${j>=known?' class="pop"':""}>${h}</div>`).join(""));
+  if(asMap&&n)$("cluebox").querySelector(".cmapbtn").append(clueSvg(t,n,208,n>known&&n>1?clueView(t,n-1):null));
   const fresh=[...$("cluebox").querySelectorAll(".pop")].map(d=>d.innerText.replace(/\s+/g," ").trim());
   if(fresh.length){const lg=(S.guesses||[]).slice(-1)[0],tmp=document.createElement("div");tmp.innerHTML=guessHTML(lg);say(tmp.textContent.replace(/\s+/g," ").trim()+". New clue: "+fresh.join(". "))}} // tell screen readers what the last guess showed and which clue it unlocked
 // What was guessed in each round, in order (for the lobby's round maps after a friend game).
@@ -1438,22 +1481,27 @@ function view(v){ // review a finished round: its airport, answer and result; no
   V=v;navs();$("cluebox").hidden=CH.hidden=true;const t=today[v];$("g").disabled=$("go").disabled=$("skip").disabled=$("giveup").disabled=true;
   $("round").textContent=`${tag()} ${v+1}/${PER}`;
   $("guesses").innerHTML=`<b>Round ${v+1}</b><div>${S.scores[v]>0?"Solved":"Missed"}</div><div>${esc(t[0])}</div><div>${esc(t[1])}, ${esc(t[2])}</div><div>Score ${S.scores[v]}/${TRIES}</div>`;
-  setMap(t,t[5],t[5]-1);paintStudy()}
+  setMap(t,t[5],t[5]-1)}
 const HOT=500; // miles: within this = hot, otherwise cold
 const bearing=(a,b,c,d)=>{const r=Math.PI/180;return Math.round((Math.atan2(Math.sin((d-b)*r)*Math.cos(c*r),Math.cos(a*r)*Math.sin(c*r)-Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r))/r+360)%360)}; // compass degrees from the guess to the answer
 const miles=(a,b,c,d)=>{const r=Math.PI/180,h=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 3959*2*Math.asin(Math.sqrt(h))};
 let busy;
+// A code that is no airport costs nothing: the box shakes and flashes red, a note fades in under it, and the alert sounds.
+function badCode(g){const box=$("g"),m=$("badCode");box.classList.remove("bad");m.classList.remove("show");void box.offsetWidth; /* restarts both animations on a second try */
+  m.textContent=`${g}: that airport does not exist`;box.classList.add("bad");m.classList.add("show");snd("wrong")}
+$("badCode").onanimationend=()=>{$("badCode").classList.remove("show");$("badCode").textContent=""};
 $("f").onsubmit=async e=>{e.preventDefault();
   if(S.i>=PER||busy)return;
   let g=$("g").value.trim().toUpperCase(); $("g").value="";
   if(g.length==3)g="K"+g; if(!/^K[A-Z]{3}$/.test(g))return;
   busy=1;const i0=S.i,t=today[S.i],c=t[0],alts=ALT(t),ok=g==c||alts.some(x=>x[0]==g);let lbl=g; // City and state game: another airport in the same city is also right
-  if(!ok){const a=await fetch("/api/lookup?code="+g).then(r=>r.json()).catch(()=>({}));
+  if(!ok){const a=await fetch("/api/lookup?code="+g).then(r=>r.ok?r.json():null).catch(()=>null); /* null: the lookup itself failed, so the guess still counts, without a hint */
     if(S.i!=i0){busy=0;return} // time ran out while we looked it up: the round is already over
-    if(a.lat!=null){const [d,p]=[[t[3],t[4]],...alts.map(x=>[x[1],x[2]])].map(p=>[miles(a.lat,a.lon,p[0],p[1]),p]).sort((x,y)=>x[0]-y[0])[0]; // hot/cold and the arrow point at the nearest right answer
+    if(a&&a.lat==null){busy=0;return badCode(g)}
+    if(a){const [d,p]=[[t[3],t[4]],...alts.map(x=>[x[1],x[2]])].map(p=>[miles(a.lat,a.lon,p[0],p[1]),p]).sort((x,y)=>x[0]-y[0])[0]; // hot/cold and the arrow point at the nearest right answer
       lbl+=(d<=HOT?" hot":" cold")+"↑"+bearing(a.lat,a.lon,p[0],p[1])+((S.guesses||[]).length>=2?` ${Math.round(d)} mi`:"")}} // distance shown from the 3rd guess on
   logGuess(g);
-  if(ok){SHOWN[S.i]=g;S.scores.push(TRIES-S.fails);S.i++;S.fails=0;S.guesses=[];$("msg").textContent="";snd("streak"+Math.max(1,Math.min(runAt(S.i-1),5)));confetti()} // the solve sound climbs with the first-guess run: streak1 ... streak5 (streak1 also for a solve after a miss)
+  if(ok){SHOWN[S.i]=g;S.scores.push(TRIES-S.fails);S.i++;S.fails=0;S.guesses=[];$("msg").textContent="";const run=runAt(S.i-1);snd("streak"+Math.max(1,Math.min(run,5)));if(run>=5)snd("victorystreak"+(1+Math.floor(Math.random()*2)));confetti()} // the solve sound climbs with the first-guess run: streak1 ... streak5 (streak1 also for a solve after a miss)
   else if((S.guesses||=[]).push(lbl),++S.fails>=TRIES){S.scores.push(0);S.i++;S.fails=0;S.guesses=[];$("msg").textContent=`Out of guesses: ${[c,...alts.map(x=>x[0])].join(" or ")} (last guess ${lbl.replace(/↑\d+/,"")})`;snd("lost")}
   else snd("wrong")
   busy=0;hideCH();save();S.i>i0?reveal(ok?g:c):show()};
@@ -1467,61 +1515,22 @@ function showGrade(points){
   const pct=Math.round(100*points/(PER*TRIES)),letter=GRADES.find(([min])=>pct>=min)[1];
   $("grade").style.color=gradeColor(Math.min(100,pct/.7));$("grade").setAttribute("aria-label",`Grade ${letter}, ${pct} percent`);
   $("grade").children[0].textContent=letter;$("grade").children[1].textContent=pct+"%"}
-// A roast to match the grade (A first, F last): the better you did, the less impressed we are.
-const QUIPS=[["Meh. I've seen better.","An A? Cute. The airports were practically waving at you.","Congrats, you can read a map. Try not to let it go to your head."],
-  ["A B. Aggressively fine.","Solid B. Did your co-pilot do most of it?","Almost impressive, which is the most dangerous kind of mediocre."],
-  ["Dead average. The airports didn't even notice you landed.","A C: you showed up, you landed, nobody's talking about it.","Half right, like a departure board in a thunderstorm."],
-  ["A D. Did you navigate by vibes?","Impressive, if the goal was to find every wrong airport.","The map was right there. It's a big map."],
-  ["An F. The airports are filing a complaint.","That wasn't flying. That was falling with extra steps.","Even the autopilot took you off the crew list."]];
 // Longest run of rounds solved on the very first guess (the same streak the answer board counts), for the results panel.
 const bestRun=()=>{let m=0,c=0;for(const v of S.scores){c=v==TRIES?c+1:0;m=Math.max(m,c)}return m};
-// Study notes: when a game is over, the column to the right of the map shows how to recognise the airport you are looking at (Normal airports only; the
-// notes are fetched after the game ends, so there are no spoilers). Click an airport in the left list to switch.
-let TIPS={},TIPSKEY="";
-async function loadStudy(){
-  const key=today.map(t=>t[0]).join();
-  if(key==TIPSKEY){paintStudy();return}
-  TIPSKEY=key;TIPS={};
-  try{TIPS=await fetch("/api/learn?codes="+key).then(r=>r.json())}catch{}
-  paintStudy()}
-function paintStudy(){
-  const board=$("board");if(!board.classList.contains("over"))return;
-  const t=today[V],e=TIPS[t[0]],box=$("studybox");
-  board.classList.toggle("study",!!e);box.hidden=!e;if(!e)return;
-  const got=(S.scores[V]||0)>0;
-  // the mnemonic: each word's first letter (the code's letters) is picked out in amber
-  const mn=mk("div",{className:"stmn"},mk("span",{className:"stlab",textContent:"Remember the code"}),mk("div",{className:"stphrase"},...e.m.split(" ").map(w=>mk("span",{},mk("b",{textContent:w[0]}),w.slice(1)+" "))),mk("div",{className:"stwhy",textContent:e.w||""}));
-  box.replaceChildren(mk("b",{textContent:"Study this airport"}),mk("div",{className:"stcode",textContent:t[0]+" · "+t[1]+", "+t[2]}),mk("div",{className:"stname",textContent:t[6]}),
-    mk("div",{className:"stres "+(got?"ok":"bad"),textContent:got?"You got this one":"You missed this one"}),mk("ul",{},...e.t.map(x=>mk("li",{textContent:x}))),mn,
-    mk("button",{type:"button",className:"ghost streport",textContent:"Report incorrect info",onclick:()=>openReport(t[0])}))}
-// Report incorrect info: a small popup with a text box. The text is cleaned here (and again on the server) before it is sent.
-let RPCODE="";
-const cleanReport=t=>[...String(t).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff<>]/g," ").replace(/\s+/g," ").trim()].slice(0,500).join("");
-function openReport(code){RPCODE=code;$("rpAbout").textContent="About "+code;$("rpText").value="";$("rpMsg").textContent="";$("rpForm").hidden=false;$("rpThanks").hidden=true;$("rpSend").disabled=false;$("reportDlg").showModal();$("rpText").focus()}
-$("rpCancel").onclick=()=>$("reportDlg").close();$("rpDone").onclick=()=>$("reportDlg").close();
-$("rpSend").onclick=async()=>{const text=cleanReport($("rpText").value);
-  if(text.length<5)return void($("rpMsg").textContent="Please write a little more.");
-  $("rpSend").disabled=true;$("rpMsg").textContent="Sending…";
-  try{const r=await fetch("/api/report",{method:"POST",body:JSON.stringify({code:RPCODE,text})}),d=await r.json();
-    if(!r.ok){$("rpMsg").textContent=d.error||"Couldn't send that. Try again.";$("rpSend").disabled=false;return}
-    $("rpForm").hidden=true;$("rpThanks").hidden=false}
-  catch{$("rpMsg").textContent="Couldn't send that. Try again.";$("rpSend").disabled=false}};
 function end(){
-  loadStudy();
   $("bestline").textContent="Best streak: "+bestRun()+" in a row";
   const t=S.scores.reduce((a,b)=>a+b,0),right=S.scores.filter(v=>v>0).length,pct=LOCAL?100*right/PER:100*t/(PER*TRIES);
   $("f").hidden=$("notScored").hidden=true;$("stats").hidden=$("again").hidden=false; // the results replace the answer panel; the board stays above
   $("board").classList.add("over"); // the guesses/clues column goes and the map takes its width
   if(FMT!="city"&&map)setTimeout(()=>{google.maps.event.trigger(map,"resize");map.setCenter({lat:today[V][3],lng:today[V][4]})})
-  const q=QUIPS[GRADES.findIndex(([m])=>Math.round(pct)>=m)]; // same tiers as the letter grade
-  $("quip").textContent=q[Math.floor(Math.random()*q.length)];
   $("stats").classList.toggle("nochart",LOCAL||PRACTICE); // no global stats for these
-  if(LOCAL){$("grade").hidden=true;$("statline").innerHTML=`<b>${right}/${PER}</b> solved`;say(`Game over. You solved ${right} of ${PER}.`);$("again").textContent="Main Menu";$("replay").hidden=false;$("replay").onclick=()=>location.href="/?near=1";return} // near-me games: no grade, no score, nothing sent
+  $("stats").classList.toggle("daily",!ROOM&&(!PRACTICE||REDO)); // after the daily (or its repeat) Main Menu is the highlighted button
+  if(LOCAL){$("grade").hidden=true;$("statline").innerHTML=`<b>${right}/${PER}</b> solved`;say(`Game over. You solved ${right} of ${PER}.`);$("again").textContent="Home";$("replay").hidden=false;$("replay").onclick=()=>location.href="/?near=1";return} // near-me games: no grade, no score, nothing sent
   showGrade(t);
   $("statline").innerHTML=`<b>${t}/${PER*TRIES}</b> points`;say(`Game over. You scored ${t} out of ${PER*TRIES} points. Grade ${$("grade").children[0].textContent}.`);
   if(ROOM){$("stats").classList.add("friend");againState();vsPoll();return} // friend games: tell the server you're done right now; your own results show while the others finish, then Back to lobby switches on
-  if(PRACTICE){$("replay").hidden=false;if(REDO)$("replay").textContent="Shuffle, play again.";$("replay").onclick=()=>location.href=REDO?`/?go=${MODE}&fmt=${FMT}&re=${DAY}`:ST=="LIST"?"/?list=1":`/?go=${MODE}&fmt=${FMT}&st=${ST}`;return} // practice: replay or change state, no global score
-  $("share").hidden=false;askFeedback();$("replay").hidden=false;$("replay").textContent="Shuffle, play again.";$("replay").onclick=()=>location.href=`/?go=${MODE}&fmt=${FMT}&re=${DAY}`; // play the daily again for fun: new order, no change to your score
+  if(PRACTICE){$("replay").hidden=false;if(REDO)$("replay").textContent="Play Again";$("replay").onclick=()=>location.href=REDO?`/?go=${MODE}&fmt=${FMT}&re=${DAY}`:ST=="LIST"?"/?list=1":`/?go=${MODE}&fmt=${FMT}&st=${ST}`;return} // practice: replay or change state, no global score
+  $("share").hidden=false;askFeedback();$("replay").hidden=false;$("replay").textContent="Play Again";$("replay").onclick=()=>location.href=`/?go=${MODE}&fmt=${FMT}&re=${DAY}`; // play the daily again for fun: new order, no change to your score
  
   (SUB||=postScore()).then(d=>chart(d,t)).catch(()=>{$("stats").classList.add("nochart")})}
 // Share: a spoiler-free emoji row per round (green = first guess, yellow = later guess, orange = last guess, red = missed), via the phone share sheet or the clipboard.
@@ -1553,7 +1562,23 @@ async function openShare(){
 const copyText=async t=>{try{await navigator.clipboard.writeText(t);return true}catch{return false}};
 const saveImage=()=>{const a=Object.assign(document.createElement("a"),{href:SHARE.url,download:"icaodle.png"});a.click()};
 $("share").onclick=openShare;
+$("cluebox").addEventListener("click",async e=>{
+  if(e.target.closest(".cmode")){clueMode=clueMode=="text"?"map":"text";try{localStorage.icaoClues=clueMode}catch{}side();$("cluebox").querySelector(".cmode").focus();return}
+  const big=e.target.closest(".cmapbtn");if(!big&&!e.target.closest(".regbtn"))return;
+  if(!DOTS)await getDots();if(!DOTS)return;
+  if(big)await getCounties(today[S.i][2]);
+  const t=today[S.i],n=big?Math.min(S.fails,CLUE_KEYS.length):1,px=Math.min(590,innerWidth*.82);
+  $("regDlg").setAttribute("aria-label",[REGION[t[2]],n>1?t[1]+", "+t[2]:"",n>2?t[6]:""].filter(Boolean).join(", ")+" on a map");
+  const map=clueSvg(t,n,px),wrap=document.createElement("div");wrap.className="zwrap";
+  wrap.innerHTML='<span class="zbtns"><button type="button" aria-label="Zoom in" title="Zoom in">+</button><button type="button" aria-label="Zoom out" title="Zoom out">−</button></span>';
+  wrap.prepend(map);wrap.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>map.zoom(i?1.5:1/1.5));$("regBody").replaceChildren(wrap);if(big)$("regBody").insertAdjacentHTML("beforeend",mapCaps(t,n));$("regTip").hidden=true;$("regDlg").showModal()});
+const STATE_NAMES=Object.fromEntries("AL Alabama,AZ Arizona,AR Arkansas,CA California,CO Colorado,CT Connecticut,DE Delaware,DC District of Columbia,FL Florida,GA Georgia,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,LA Louisiana,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MS Mississippi,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York,NC North Carolina,ND North Dakota,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming".split(",").map(x=>[x.slice(0,2),x.slice(3)]));
+$("regBody").onpointermove=e=>{const t=$("regTip");t.textContent=e.target.dataset.name||STATE_NAMES[e.target.dataset.st]||"";t.hidden=!t.textContent;t.style.left=e.clientX+14+"px";t.style.top=e.clientY+14+"px"}; /* the state's name follows the mouse */
+$("regBody").onpointerleave=()=>$("regTip").hidden=true;
+$("regClose").onclick=()=>$("regDlg").close();
 $("shClose").onclick=()=>$("shareDlg").close();
+$("regDlg").onclick=$("shareDlg").onclick=e=>{const d=e.currentTarget,r=d.getBoundingClientRect(); // a click on the dimmed page around the box closes it (the box's own padding also targets the dialog, hence the edges check)
+  if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close()};
 $("shLink").onclick=async()=>{await SHARE.ready;shMsg(await copyText(SHARE.text)?"Link copied.":"Couldn't copy. Select and copy: "+SHARE.text)};
 $("shX").onclick=async()=>{await SHARE.ready;window.open("https://x.com/intent/post?text="+encodeURIComponent(SHARE.text),"_blank","noopener");shMsg("Opened X in a new tab.")};
 $("shInsta").onclick=async()=>{ // a phone's share sheet offers Instagram; on a computer, save the picture and open Instagram to upload it
