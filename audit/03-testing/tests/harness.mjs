@@ -101,7 +101,9 @@ export async function joinDuel(P, base, code, name = "Gus") {
   await P.type("#vsCode", code); await P.click("#vsJoin"); await P.type("#askName", name); await P.click("#askJoin");
   await P.until("DUD&&DUD.code", 10000);
 }
-export const startRound = async (host, ...others) => { await host.until("DUD.players.length>=" + (others.length + 1)); await host.click("#duStart"); for (const p of [host, ...others]) await p.until("DUD&&DUD.phase=='round'", 12000); };
+// The opening quiz: every player presses the first answer of each question as it opens.
+export const passQuiz = async P => { await P.until("DUD&&DUD.phase!='wait'&&DUD.phase!='over'", 12000); await P.eval("window.QZT||(window.QZT=setInterval(()=>{const b=document.querySelector('#qzOpts button:not(:disabled)');b&&b.click()},200)),1"); };
+export const startRound = async (host, ...others) => { await host.until("DUD.players.length>=" + (others.length + 1)); await host.click("#duStart"); for (const p of [host, ...others]) await passQuiz(p); for (const p of [host, ...others]) await p.until("DUD&&DUD.phase=='round'", 45000); };
 // The test asks the page for the answer the only way a player could: it can't. Instead it reads the satellite position it was given and finds that airport in the game's own list.
 const AIRPORTS = Object.values(JSON.parse(fs.readFileSync(path.join(APP_DIR, "airports.json")))).flat();
 export const answerFor = view => AIRPORTS.reduce((best, a) => { const d = Math.hypot(a[3] - view.lat, a[4] - view.lon); return d < best[0] ? [d, a[0]] : best; }, [1e9, ""])[1];

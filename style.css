@@ -505,16 +505,17 @@ summary:focus-visible,[role=button]:focus-visible,[tabindex]:focus-visible{outli
 /* a color per player (a duel holds up to 5) */
 .pc0{--pc:#58a6ff}.pc1{--pc:#56d364}.pc2{--pc:#bc8cff}.pc3{--pc:#ff7eb6}.pc4{--pc:#39d0d8}
 
-/* trivia results: the winner and leaderboard in a box, then the recap in another: a question at a time, with < and > inside it. Green/red also carry ✓ and ✗ */
-.tvslider{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5em;padding:.65em .5em .4em}
-.tvslider,.tvfinal{border:1px solid var(--border);border-radius:10px;background:var(--bg)}
-.tvfinal{padding:.65em .75em}
-.tvview{overflow:hidden}.tvstrip{display:flex;transition:transform .3s ease}
+/* trivia results, side by side in one box: the winner and leaderboard, and the recap a question at a time with < and > under it. Where it is too narrow they stack. Green/red also carry ✓ and ✗ */
+.tvboth{display:flex;flex-wrap:wrap;gap:1px;overflow:hidden;border:1px solid var(--border);border-radius:10px;background:var(--border)} /* the 1px gap over the border color is the divider, side by side or stacked */
+.tvboth>*{background:var(--bg)}
+.tvfinal{flex:1 1 11em;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:.65em .75em}
+.tvslider{flex:2.2 1 17em;min-width:0;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"view view view" "prev count next";align-content:center;align-items:center;gap:.35em .5em;padding:.65em .6em .4em}
+.tvview{grid-area:view;overflow:hidden}.tvslider .tvarrow:first-child{grid-area:prev}.tvslider .tvarrow:nth-of-type(2){grid-area:next}.tvstrip{display:flex;transition:transform .3s ease}
 .tvbox{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:0 2px}
 .tvbox .tvq{margin:0 0 .5em;font-size:1em;line-height:1.3}
-#trivia .tvarrow{padding:.5em .6em;min-height:0;font:700 1.2em ui-monospace,Consolas,monospace}
+#trivia .tvarrow{padding:.2em .9em;min-height:0;font:700 1.2em ui-monospace,Consolas,monospace}
 #trivia .tvarrow[aria-disabled=true]{opacity:.3;cursor:default}
-.tvcount{grid-column:1/-1;text-align:center;font-size:.8em;color:var(--muted)}
+.tvcount{grid-area:count;text-align:center;font-size:.8em;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.tvstrip{transition:none}}
 .tvpick{display:flex;justify-content:space-between;align-items:center;gap:.5em;min-height:2em;margin-top:.25em;padding:.15em .6em;border:1px solid var(--border);border-radius:7px;font-size:.9em;color:var(--muted)}
 .tvpick.ok,.tvpick.bad{color:var(--text)}.tvpick.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}.tvpick.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
@@ -522,18 +523,17 @@ summary:focus-visible,[role=button]:focus-visible,[tabindex]:focus-visible{outli
 .tvnames i{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 .55em;border:1px solid var(--border);border-radius:99px;background:var(--surface-2);color:var(--text);font-size:.85em;font-style:normal;line-height:1.6}
 .tvnames i.me{border-color:var(--accent);color:var(--accent);font-weight:700}
 .tvwait{display:block;margin-top:.4em;font-size:.8em;color:var(--muted)}
-.tvfinal{margin-bottom:.6em;text-align:center}.tvfinal strong{font-size:1.15em;overflow-wrap:anywhere}
+.tvfinal{text-align:center}.tvfinal strong{font-size:1.15em;overflow-wrap:anywhere}
 /* the winner: a crown over a big bold amber name */
 .tvwinner{display:flex;flex-direction:column;align-items:center;gap:.15em;padding:.2em 0}
-.tvwinner .crown{width:3em;height:2.25em;fill:var(--accent)}
-.tvfinal .tvwinner strong{font-size:2.4em;font-weight:900;line-height:1.15;color:var(--accent);max-width:100%;overflow-wrap:anywhere}
+.tvwinner .crown{width:2.2em;height:1.65em;fill:var(--accent)}
+.tvfinal .tvwinner strong{font-size:1.7em;font-weight:900;line-height:1.15;color:var(--accent);max-width:100%;overflow-wrap:anywhere}
 .tvwinner span{font-weight:700;font-size:1.05em}
 .tvbox .tvnames{max-width:82%}
-/* trivia winner burst: the planes are drawn over everything, never in the way of a click. .flybanner names the winner for anyone who can't see the winner bar */
+/* trivia winner burst: the planes are drawn over everything, never in the way of a click */
 .flyover{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
-.flybanner{position:fixed;top:18%;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;box-sizing:border-box;padding:.7em 1.4em;border:2px solid var(--accent);border-radius:99px;background:var(--surface);color:var(--accent);font-weight:800;text-align:center;overflow-wrap:anywhere;pointer-events:none;z-index:50}
 
-.tvfinal .tvagain{display:block;margin:1em auto .35em;padding:.8em 1.8em;line-height:1.25;min-height:0}
+.tvfinal .tvagain{display:block;white-space:nowrap;margin:1em auto .35em;padding:.7em .6em;font-size:.85em;line-height:1.25;min-height:0}
 .tvbar .tvwait{margin:0 0 0 auto}
 /* countdown bar above trivia: it sits above the card */
 #tvBar{position:relative;overflow:hidden;padding:.55em .8em;border:1px solid var(--accent);border-radius:var(--radius);background:var(--surface);text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
@@ -639,9 +639,9 @@ summary:focus-visible,[role=button]:focus-visible,[tabindex]:focus-visible{outli
 #duTime{min-width:3em;text-align:right;font:700 1.1em ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
 #duTime.low{color:var(--bad)}
 /* the round clock: drains over the minute; the three marks are when the clues unlock */
-#duClock{position:relative;height:6px;margin-bottom:1em;border-radius:3px;background:var(--surface-2);overflow:hidden}
-#duClock i{position:absolute;inset:0 auto 0 0;width:0;background:var(--amber);border-radius:3px}
-#duClock::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(16.67% - 1px),var(--bg) 0 calc(16.67% + 1px),transparent 0 calc(50% - 1px),var(--bg) 0 calc(50% + 1px),transparent 0 calc(75% - 1px),var(--bg) 0 calc(75% + 1px),transparent 0)} /* marks: the state at 10 s, the city at 30 s, the name at 45 s */
+#duClock{position:relative;height:14px;margin-bottom:.6em;border-radius:7px;background:var(--surface-2);overflow:hidden}
+#duClock i{position:absolute;inset:0 auto 0 0;width:0;background:var(--amber);border-radius:7px}
+#duClock::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(16.67% - 1px),var(--bg) 0 calc(16.67% + 1px),transparent 0 calc(25% - 1px),var(--bg) 0 calc(25% + 1px),transparent 0 calc(41.67% - 1px),var(--bg) 0 calc(41.67% + 1px),transparent 0 calc(50% - 1px),var(--bg) 0 calc(50% + 1px),transparent 0 calc(66.67% - 1px),var(--bg) 0 calc(66.67% + 1px),transparent 0 calc(83.33% - 1px),var(--bg) 0 calc(83.33% + 1px),transparent 0)} /* marks where the draining bar's end is as each clue appears: right to left, the state at 10 s, a letter at 20 s, the city at 30 s, a letter at 35 s, the name at 45 s, the last letter at 50 s */
 #duBoard{display:grid;grid-template-columns:minmax(9em,1fr) minmax(0,2.6fr) minmax(9em,1fr);gap:1.4em;align-items:start}
 .duSide{display:flex;flex-direction:column;align-items:center;gap:.5em;min-width:0;transition:opacity .3s}
 .duSide.off{opacity:.45}
@@ -663,6 +663,15 @@ summary:focus-visible,[role=button]:focus-visible,[tabindex]:focus-visible{outli
 /* the banner over the map: the countdown, who got it, the final result */
 #duBanner{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:.2em;border-radius:var(--radius);background:color-mix(in srgb,var(--bg) 80%,transparent);text-align:center;pointer-events:none}
 #duBanner.show{display:flex;animation:podfade .3s}
+#duel:is([data-phase=quiz],[data-phase=cd]) #duStage{background:var(--surface-2);border-radius:var(--radius)} /* the map's place, without a map until the round starts */
+#duel:is([data-phase=quiz],[data-phase=cd]) #duGo{opacity:.5}
+#duBanner.cd{background:none} /* the ring sits on the plain grey of the map's place */
+.duTimer{display:grid;place-items:center;width:8.5em;height:8.5em;margin:.3em 0}
+.duTimer>*{grid-area:1/1}
+.duTimer svg{width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke:var(--amber);stroke-width:2.5}
+.duTimer circle{stroke-dasharray:1;animation:duRing 1s linear forwards}
+@keyframes duRing{to{stroke-dashoffset:1}}
+@media (prefers-reduced-motion:reduce){.duTimer circle{animation:none}}
 #duBanner .duBig{font:800 5em ui-monospace,Consolas,monospace;color:var(--amber);animation:hpop .3s}
 @keyframes hpop{from{transform:scale(1.6);opacity:0}}
 #duBanner .duWho{font-size:1.5em;font-weight:800}
@@ -671,13 +680,16 @@ summary:focus-visible,[role=button]:focus-visible,[tabindex]:focus-visible{outli
 #duBanner small{color:var(--muted)}
 /* the answer box with its button attached */
 #duF{display:flex;margin:.9em auto 0;max-width:22em}
+#duF{border-radius:var(--radius)}
+#duF:has(#duG:focus){outline:2px solid var(--accent);outline-offset:2px} /* one ring around box and button together; on the box alone it cut across the button */
+#duF #duG:focus{outline:none}
 #duF #duG{flex:1;width:auto;min-width:0;border-radius:var(--radius) 0 0 var(--radius);border-right:0}
 #duF #duGo{position:relative;margin:0;border-radius:0 var(--radius) var(--radius) 0;overflow:hidden;min-width:6.5em}
 #duMsg{min-height:1.4em;margin-top:.3em;color:var(--bad);font-size:.85em;text-align:center}
 /* the locator map: borders, then the state filled in while it zooms toward the spot, then the dot and the full name */
 #duClues{margin:.5em auto 0;max-width:26em} /* under the answer box, never over the photo */
 #duClues[hidden]{display:none}
-#duLoc{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:8px;background:var(--bg);overflow:hidden} 
+#duLoc{display:block;width:100%;height:auto;border-radius:8px;background:var(--bg);overflow:hidden} 
 #duLoc .duLocAll{fill:none;stroke:var(--muted);stroke-width:1.4;stroke-linecap:round;opacity:.45} /* every airport */
 #duLoc .duLocBase{fill:none;stroke:var(--muted);stroke-width:.6;stroke-linejoin:round;stroke-linecap:round;opacity:.4}
 #duLoc .duLocState{fill:var(--amber);fill-opacity:0;stroke:var(--amber);stroke-width:.8;stroke-opacity:.7;stroke-linejoin:round;transition:fill-opacity .6s}
@@ -731,42 +743,51 @@ summary:focus-visible,[role=button]:focus-visible,[tabindex]:focus-visible{outli
 #duWaitBtns{display:flex;gap:.6em;flex-wrap:wrap;justify-content:center}
 #duWaitTxt{text-align:center}
 /* the answer and who got it, over the map between rounds */
-#duBanner .duGot{display:flex;flex-wrap:wrap;justify-content:center;gap:.3em .9em;margin-top:.5em;font-weight:700}
-#duBanner .duGot i{display:inline-block;width:.6em;height:.6em;margin-right:.35em;border-radius:50%;background:var(--pc)}
+#duBanner .duGot{list-style:none;padding:0 .8em;max-width:100%;margin:.5em 0 0;display:grid;grid-template-columns:auto auto minmax(0,auto);gap:.3em .6em;align-items:center;text-align:left}
+#duBanner .duGot li{display:contents}
+#duBanner .duGot li>span{display:flex;flex-wrap:wrap;gap:.2em .6em;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
+#duBanner .duGot em{font-style:normal;font-weight:800;color:var(--ok)}
+#duBanner .duGot i{width:.6em;height:.6em;border-radius:50%;background:var(--pc)}
 /* the leaderboard at the end */
-#duBoardDlg{width:min(36em,94vw);padding:1.2em 1.4em;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text)}
-#duBoardDlg::backdrop{background:rgba(0,0,0,.6)}
-#duBoardDlg{text-align:left}
-#duBoardDlg>p{margin:0 0 .8em;font-size:1.35rem}
-#duPod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em;align-items:end;min-height:14em;margin:0 0 .8em;padding:0;list-style:none}
-#duPod li{grid-row:1;grid-column:2;min-width:0;--h:8em;--d:1.4s} /* first in the middle; third rises first, the winner last */
-#duPod li:nth-child(2){grid-column:1;--h:5.8em;--d:.8s}#duPod li:nth-child(3){grid-column:3;--h:4.2em;--d:.2s}
-.duPodWho{display:flex;flex-direction:column;align-items:flex-start;gap:.2em;margin-bottom:.4em;animation:podfade .4s calc(var(--d) + .5s) backwards}
+:is(#duPod,#qzPod){display:flex;justify-content:center;align-items:flex-end;gap:.5em;min-height:14em;margin:0 0 .8em;padding:0;list-style:none;text-align:center}
+:is(#duPod,#qzPod) li{order:2;flex:0 1 32%;min-width:0;--h:8em;--d:1.4s} /* first in the middle; third rises first, the winner last */
+:is(#duPod,#qzPod) li:nth-child(2){order:1;--h:5.8em;--d:.8s}:is(#duPod,#qzPod) li:nth-child(3){order:3;--h:4.2em;--d:.2s}
+.duPodWho{display:flex;flex-direction:column;align-items:center;gap:.2em;margin-bottom:.4em;animation:podfade .4s calc(var(--d) + .5s) backwards}
 .duPodWho .duIcon{width:2.6rem;height:2.6rem;font-size:1.2rem}
 .duPodWho .duRName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.duPodWho .duRName small{color:var(--muted);font-weight:400}
 .duPodWho .duRTot{font:800 1.2em ui-monospace,Consolas,monospace;color:var(--amber)}
 .duStep{height:var(--h);overflow:hidden;box-sizing:border-box;padding:.2em .5em;border:1px solid var(--border);border-bottom:0;border-radius:8px 8px 0 0;background:color-mix(in srgb,var(--text) 8%,transparent);font-size:1rem;font-weight:800;color:var(--muted);animation:podRise .7s var(--d) cubic-bezier(.2,1.4,.4,1) backwards}
-#duPod li.win .duStep{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--amber)}
+:is(#duPod,#qzPod) li.win .duStep{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--amber)}
 @keyframes podRise{from{height:0;padding-block:0;opacity:0}}
-#duRanks{margin:0 0 1.1em;padding:0;list-style:none}
-#duRanks li{display:grid;grid-template-columns:1.6em auto minmax(0,1fr) auto auto;gap:.6em;align-items:center;padding:.5em .4em;border-bottom:1px solid var(--border);animation:podfade .4s backwards}
+#duRanks{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));column-gap:1em;margin:0 0 .5em;padding:0;list-style:none;text-align:left}
+#duRanks li{display:grid;grid-template-columns:1.6em auto minmax(0,1fr) auto;gap:.6em;align-items:center;padding:.2em .4em;border-bottom:1px solid var(--border);animation:podfade .4s backwards}
 #duRanks li{animation-delay:2.1s}#duRanks li:nth-child(2){animation-delay:2.25s} /* the rest follow the podium */
 #duRanks li.win{border-radius:8px;background:color-mix(in srgb,var(--amber) 12%,transparent)}
-#duRanks .duIcon{width:2rem;height:2rem;font-size:1rem}
+#duRanks .duIcon{width:1.5rem;height:1.5rem;font-size:.8rem;margin:0}
 #duRanks .duRank{font-weight:800;color:var(--muted);text-align:center}
 #duRanks li.win .duRank{color:var(--amber)}
 #duRanks .duRName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 #duRanks .duRName small{color:var(--muted);font-weight:400}
 #duRanks li.me .duRName{font-weight:800}
-#duRanks .duRPer{display:flex;gap:.25em;font:.72em ui-monospace,Consolas,monospace;color:var(--muted)}
-#duRanks .duRPer i{min-width:2.7em;font-style:normal;text-align:right}
 #duRanks .duRTot{min-width:3.4em;font:800 1.2em ui-monospace,Consolas,monospace;color:var(--amber);text-align:right}
-#duBoardBtns{display:flex;gap:.6em;justify-content:flex-start}
-@media (max-width:820px){#duRanks .duRPer{display:none}#duRanks li{grid-template-columns:1.6em auto minmax(0,1fr) auto}}
+#duBoardBtns{display:flex;flex-wrap:wrap;gap:.6em;justify-content:center}
+#duBoardBtns button{width:auto;margin:0}
+/* the final standings, in the map's place */
+#duel[data-phase=over] #duStage{display:grid;grid-template-columns:minmax(0,1fr);background:var(--surface-2);border-radius:var(--radius)}
+#duel[data-phase=over] #duMap{visibility:hidden!important}
+#duel[data-phase=over] :is(#duClock,#duClues){visibility:hidden}
+#duFinal{display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding:.5em 1em;text-align:center}
+#duFinal[hidden]{display:none}
+#duFinal>p{margin:0;font-size:1.2rem}
+#duPod{min-height:0;margin-bottom:.5em;font-size:.85em}
+#duPod li:nth-child(1){--h:3.8em}#duPod li:nth-child(2){--h:2.8em}#duPod li:nth-child(3){--h:2em}
+#duPod .duPodWho{margin-bottom:.25em;gap:.1em}
 @media (prefers-reduced-motion:reduce){#duF.shake,#duRanks li,.duPodWho,.duStep{animation:none}}
 /* everyone's misses on the mini map; the five labelled airports it zooms to at 30 s */
 #duLoc .duLocGs .opp{opacity:.75}
 #duLoc .duLocNear circle{fill:var(--bg);stroke:var(--text)}
+#duLoc .duLocNear path{fill:none;stroke:var(--muted);stroke-width:1;vector-effect:non-scaling-stroke} /* from a ring to a label that had to move away */
+#duLoc .duLocNear .ans path{stroke:var(--accent)}
 #duLoc .duLocNear text{fill:var(--text);font-family:inherit;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-linejoin:round}
 #duLoc .duLocNear .ans circle{fill:var(--accent);stroke:var(--accent)}#duLoc .duLocNear .ans text{fill:var(--accent)}
 #duLoc .duLocNear g{animation:hfade .35s .3s backwards}
@@ -935,27 +956,189 @@ main:has(#game:not([hidden])) h1.top{padding-left:14rem} /* the logo sits over t
 .duSpark{font-size:1.5rem}
 .duBal{opacity:.4;filter:saturate(.45)} /* faded and muted, so the game stays readable behind them */
 
-/* sabotage: the button on a rival's card, and what it does to them */
-#duel .duOpp .sabBtn{width:auto;min-height:0;margin:.35em 0 0;padding:.3em .6em;border:1px solid var(--amber);font-size:.8rem}
-#sabNote{position:fixed;left:50%;top:12px;z-index:70;transform:translateX(-50%);width:max-content;max-width:92vw;box-sizing:border-box;padding:.6rem 1rem;border:2px solid var(--amber);border-radius:10px;background:var(--surface);text-align:center;pointer-events:none;transition:opacity .4s}
-#sabNote b{display:block;color:var(--amber);font-size:1.15rem}
-.sabClouds{position:absolute;z-index:30;overflow:hidden;pointer-events:none;border-radius:var(--radius);-webkit-mask-image:linear-gradient(#000 70%,rgba(0,0,0,.86) 78%,rgba(0,0,0,.55) 86%,rgba(0,0,0,.2) 92%,transparent 97%);mask-image:linear-gradient(#000 70%,rgba(0,0,0,.86) 78%,rgba(0,0,0,.55) 86%,rgba(0,0,0,.2) 92%,transparent 97%)}
-.sabClouds>div{position:absolute;inset:0}
-.sabClouds i{position:absolute;width:50%;height:54%;border-radius:50%;background:radial-gradient(closest-side,rgba(246,248,251,.97) 35%,rgba(228,233,241,.78) 66%,transparent);animation:sabDrift 2.4s ease-in-out infinite alternate}
-@keyframes sabDrift{to{transform:translate(12%,8%) scale(1.15)}}
+/* sabotage: the button under your reactions, who holds one (on the countdown), and the clouds over everything */
+#duSabBtn{width:auto;min-height:0;margin:.4em 0 0;padding:.55em 1em;border:1px solid var(--amber);font-size:.9rem}
+#duSabBtn[hidden]{display:none}
+@media (max-width:820px){#duMe{position:relative}#duSabBtn{position:absolute;top:0;right:0;margin:0;max-width:7.5em;padding:.4em .5em;font-size:.75rem;line-height:1.2}} /* narrow: beside the icon, so it never pushes the answer box off screen */
+.duSabWho{display:flex;align-items:center;gap:.6em;margin-top:.3em;font-size:1.15em}
+.duSabWho .duIcon{width:2.4rem;height:2.4rem;font-size:1.1rem}
+/* the opening quiz: everything else about the duel steps aside */
+#duel[data-phase=quiz] #duStage{display:grid;grid-template-columns:minmax(0,1fr)} /* the quiz lies over the hidden map, and the box grows if it needs more room */
+#duStage>:is(#duMap,#duQuiz,#duFinal){grid-area:1/1;width:100%}
+#duQuiz{display:flex;flex-direction:column;justify-content:center;gap:.5em;box-sizing:border-box;padding:.6em 1em;text-align:center}
+#duQuiz[hidden]{display:none}
+.qzTop{display:flex;justify-content:space-between;color:var(--muted);font-weight:700}
+.qzBar{height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden}
+.qzBar i{display:block;height:100%;background:var(--amber)}
+#qzQ{margin:0;font-size:1.35em;line-height:1.3;text-wrap:balance}
+#qzOpts{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+#qzOpts button{min-height:2.7em;margin:0;padding:.25em .6em;font-size:1.15em;line-height:1.2;font-weight:800;background:var(--surface);color:var(--text);border:2px solid var(--g,rgba(127,127,127,.45));border-radius:12px} /* solid, so the sunburst never runs through the words */
+#qzOpts button:disabled{cursor:default;opacity:1}
+#qzOpts button:disabled:not(.picked,.right,.wrong){border-color:color-mix(in srgb,var(--g) 40%,transparent)} /* closed: the frame fades, the words stay clear */
+#qzOpts button.picked{opacity:1;border-color:var(--accent)}
+#qzOpts button.right{opacity:1;border-color:#1d7a43;background:#1d7a43;color:#fff}
+#qzOpts button.wrong{opacity:1;border-color:#b0332b;background:#b0332b;color:#fff}
+#qzNote{margin:0;min-height:1.5em;font-weight:700}
+#duQuiz.lead>:not(#qzQ){display:none}
+#duQuiz.top>:is(.qzTop,.qzBar,#qzOpts){display:none}
+#duQuiz.top #qzQ{font-size:1em}
+#duQuiz.top{gap:.2em;padding-block:.4em;animation:qzOut .8s 8.7s forwards}
+#duQuiz.top #qzNote{font-size:1.15em;color:var(--amber);animation:podfade .4s 4.3s backwards}
+#qzEnd{width:min(30em,100%);margin:0 auto;font-size:.85em}
+#qzEnd[hidden]{display:none}
+#qzPod{min-height:10em;margin-bottom:.2em}
+#qzPod li:nth-child(1){--h:4.4em}#qzPod li:nth-child(2){--h:3.2em}#qzPod li:nth-child(3){--h:2.3em} /* low steps, so the results fit the map's place */
+#qzPod li:nth-child(1){--d:3.1s}#qzPod li:nth-child(2){--d:1.7s}#qzPod li:nth-child(3){--d:.7s} /* third, second, then the winner */
+#qzPod small,#qzRest small{color:var(--muted)}
+.qzBolt{font-size:3.2em;line-height:1;animation:qzStrike .8s 4.2s backwards,qzGlow .5s 5s 3 alternate}
+#qzRest{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));column-gap:1em;list-style:none;margin:0;padding:0;text-align:left}
+#qzRest li{display:flex;align-items:center;gap:.7em;padding:.2em .4em;border-bottom:1px solid var(--border)}
+#qzRest .duRName{flex:1;font-weight:600}
+#qzRest .duIcon{width:1.5rem;height:1.5rem;font-size:.8rem;margin:0}
+/* a tie: level steps, the line saying who was faster, then the winner's step snaps up with a pop and a ring */
+#qzTie{margin:0;font-size:1em;font-weight:800;animation:podfade .6s 2.7s backwards}
+#qzTie[hidden]{display:none}
+#qzPod li.tied{position:relative;--h:5.5em;--d:1.7s}
+.duStep .qzWas,.duStep .qzNow{display:block}
+.duStep .qzNow{display:none}
+#qzPod li.tied .duStep{display:grid;align-content:start;justify-items:center}
+#qzPod li.tied .duStep>span{display:block;grid-area:1/1}
+#qzPod li.tied .qzWas{animation:qzGone .01s 4s forwards}
+#qzPod li.tied .qzNow{animation:podfade .01s 4s backwards}
+#qzPod li.tied.win .duStep{border-color:var(--border);background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--muted);animation:podRise .7s 1.7s cubic-bezier(.2,1.4,.4,1) backwards,qzSnap .35s 4s cubic-bezier(.3,2.6,.5,1) forwards}
+#qzPod li.tied.win .duPodWho{animation:podfade .4s 2.2s backwards,qzPopUp .45s 4.3s}
+.qzAt{position:relative;display:grid}
+.qzPing{position:absolute;inset:0;border-radius:50%;pointer-events:none} /* the size of the icon, so the rings leave from its middle */
+.qzPing::before,.qzPing::after{content:"";position:absolute;inset:0;border:4px solid var(--amber);border-radius:50%;opacity:0;animation:qzRing .8s 4.3s ease-out}
+.qzPing::after{animation-delay:4.5s}
+#duQuiz.tie .qzBolt{animation:qzStrike .8s 5.4s backwards,qzGlow .5s 6.2s 3 alternate}
+#duQuiz.top.tie #qzNote{animation-delay:5.5s}
+#duQuiz.top.tie{animation-delay:10.7s}
+@keyframes qzGone{to{visibility:hidden}}
+@keyframes qzSnap{to{height:7.5em;border-color:var(--amber);background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--amber)}}
+@keyframes qzPopUp{40%{transform:scale(1.35)}70%{transform:scale(.92)}}
+@keyframes qzRing{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){#qzTie,.qzPing::before,.qzPing::after,#duQuiz.tie .qzBolt,#qzPod li.tied .duPodWho,#qzPod li.tied.win .duPodWho{animation:none}
+  #qzPod li.tied.win .duStep{animation:none;height:7.5em;border-color:var(--amber);color:var(--amber)}#qzPod li.tied .qzWas{display:none}#qzPod li.tied .qzNow{display:block;animation:none}}
+@keyframes qzStrike{0%{transform:translateY(-4em) scale(4);opacity:0}45%{transform:translateY(0) scale(.8);opacity:1}60%{transform:scale(1.35) rotate(-14deg)}75%{transform:scale(.95) rotate(9deg)}}
+@keyframes qzGlow{to{filter:drop-shadow(0 0 .35em var(--amber));transform:scale(1.18)}}
+@keyframes qzOut{to{opacity:0;transform:translateY(-1em)}}
+@media (prefers-reduced-motion:reduce){#duQuiz.top,#duQuiz.top #qzNote,#qzPod :is(.duPodWho,.duStep),.qzBolt{animation:none}}
+.qzWho{display:flex;flex-wrap:wrap;justify-content:center;gap:.3em;margin-top:.3em;font-size:.8em}
+.qzWho>span{display:inline-flex;align-items:center;gap:.35em;padding:.15em .6em;border-radius:99px;background:var(--bg);color:var(--text)}
+.qzWho i{width:.6em;height:.6em;border-radius:50%;background:var(--pc)}
+.qzBig{display:block;font-size:3em;font-weight:800;color:var(--amber);animation:qzPop .5s cubic-bezier(.2,1.6,.4,1)}
+#qzQ small{display:block;margin-top:.8em;font-size:.6em;font-weight:600}
+@keyframes qzPop{from{transform:scale(.3) rotate(-8deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.qzBig{animation:none}}
+.sabClouds{position:fixed;inset:0;z-index:80;overflow:hidden;pointer-events:none}
+.sabClouds b{position:absolute;inset:0;background:#77869f}
+/* one cloud: heads lit from above and shaded toward their edges (so overlapping clouds stay distinct), over a darker belly. Kept grey, not white: no glare on a dark page. */
+.sabClouds i{position:absolute;width:52%;height:50%;background:
+  radial-gradient(closest-side at 50% 38%,#d3dae6,#aab5c9 66%,rgba(160,172,194,0)) 12% 50%/48% 62%,
+  radial-gradient(closest-side at 50% 36%,#dfe5ee,#b4bfd1 68%,rgba(170,182,202,0)) 48% 6%/58% 80%,
+  radial-gradient(closest-side at 50% 40%,#c9d1df,#a1adc3 66%,rgba(152,165,189,0)) 90% 46%/48% 64%,
+  radial-gradient(closest-side at 50% 30%,#c2cbda,#8d9ab3 70%,rgba(130,144,170,0)) 50% 88%/96% 64%;
+  background-repeat:no-repeat}
+.sabClouds i:nth-of-type(odd){filter:brightness(.92)}
+#sabNote{position:fixed;left:50%;top:50%;z-index:81;transform:translate(-50%,-50%);width:max-content;max-width:92vw;box-sizing:border-box;padding:1rem 1.6rem;border:2px solid var(--amber);border-radius:12px;background:var(--surface);color:var(--amber);font-size:1.8rem;font-weight:800;text-align:center;pointer-events:none}
+
+/* whoever holds the sabotage wears it on their icon, in the lobby and in the rounds, until it is used */
+.duCrown{font-size:2.4rem;line-height:1;margin-bottom:-.65rem;z-index:1;animation:duCrown .6s 2.4s backwards,duBob 1.6s 3s ease-in-out infinite alternate}
+@keyframes duCrown{0%{transform:translateY(-2.5em) scale(.3) rotate(-30deg);opacity:0}55%{transform:translateY(0) scale(1.6) rotate(10deg);opacity:1}75%{transform:scale(.85) rotate(-6deg)}}
+@keyframes duBob{to{transform:translateY(-.15em) rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.duCrown{animation:none}}
+.duBolt{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:1.5rem;height:1.5rem;border:2px solid var(--amber);border-radius:50%;background:var(--bg);font-size:.85rem;line-height:1}
+.duOpp.hasSab{column-gap:1em} /* room for the bolts before the name */
+.duOpp .duBolt{width:1.1rem;height:1.1rem;border-width:1px;font-size:.6rem}
+.hasSab .duIcon{position:relative;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--amber)}
+.duOpp.hasSab .duIcon{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--amber)}
+#duWaitTxt:empty{display:none}
 
 /* connection notice */
 #duNet{margin:.4em auto;width:max-content;max-width:100%;padding:.35em .9em;border:1px solid var(--amber);border-radius:999px;color:var(--amber);font-weight:700;font-size:.9rem}
 #duNet[hidden]{display:none}
 #phoneJoin b{display:block;margin-top:.4em;font:800 2.4rem ui-monospace,Consolas,monospace;letter-spacing:.15em;color:var(--amber)}
-/* computers: a smaller header during a duel, and a photo and clue map sized to the window, so both are on screen with the answer box */
+/* computers: a photo and clue map sized to the window, so both are on screen with the answer box (the logo keeps its full size) */
 @media (min-width:821px){
-  main:has(#duel:not([hidden])) h1.top{margin:0 0 .3rem}
-  main:has(#duel:not([hidden])) h1.top svg{width:128px;height:auto}
-  #duel #duMap{aspect-ratio:auto;height:clamp(280px,calc(100vh - 455px),560px)}
-  #duel #duClues{width:min(100%,clamp(240px,calc((100vh - 600px)*1.5),430px));margin-inline:auto}
+  #duel #duMap{aspect-ratio:auto;height:clamp(280px,calc(100vh - 510px),560px)}
+  #duel #duClues{width:min(100%,clamp(240px,calc((100vh - 655px)*1.5),430px));margin-inline:auto}
 }
 
 /* the waiting room shows who is here and how to invite them: no empty clock bar, no row of zero scores */
 #duel[data-phase=wait] :is(#duClock,.duPts){display:none}
 #duel #duMsg:not(:empty){font-weight:700}
+
+/* the duel's own mute switch: just above the left end of the timer bar */
+#duMid{position:relative}
+#duel #duMute{position:absolute;left:0;bottom:calc(100% + .45em);width:auto;min-height:0;margin:0;padding:.25em .7em;font-size:.8rem}
+#duel[data-phase=wait] #duMute{display:none}
+@media (max-width:820px){#duel #duMute{position:static;display:block;margin:0 0 .4em}#duel #duMap{aspect-ratio:16/9} /* a slightly shorter photo makes room for the button, so the answer box stays on screen */#duel[data-phase=wait] #duMute{display:none}}
+
+/* the quiz goes with its sixties tune: a sunburst turning behind the whole page (the quiz box stays plain grey), stacked-colour lettering,
+   answers that bounce in, and a podium that sways */
+body:has(#duel[data-phase=quiz]:not([hidden]))::before{content:"";position:fixed;z-index:-1;left:50%;top:50%;width:230vmax;aspect-ratio:1;translate:-50% -50%;border-radius:50%;opacity:.3;pointer-events:none;
+  background:repeating-conic-gradient(#ff8a3d 0 10deg,transparent 0 20deg,#ff4f9a 0 30deg,transparent 0 40deg,#2fc6c0 0 50deg,transparent 0 60deg);animation:podfade .6s,qzSpin 60s linear infinite}
+/* everything that has to be read stands on something solid */
+#duel[data-phase=quiz] :is(#duMe,.duOpp){background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+#duel[data-phase=quiz] #duMe{align-self:start;padding:.8em .4em}
+#duel[data-phase=quiz] :is(#duBack,#duMute){background:var(--surface);border:1px solid var(--border);border-radius:8px}
+#duel[data-phase=quiz] #duBack{padding:.3em .7em}
+.qzTop,#qzPod small,#qzRest small,#qzQ small{color:var(--text)}
+#qzQ small{font-size:.75em}
+/* the round's own things wait for the countdown to finish (their room is kept, so nothing jumps) */
+#duel:is([data-phase=quiz],[data-phase=cd]) :is(#duRound,#duTime,#duClock,#duHint,#duF,#duClues){visibility:hidden}
+#duel[data-phase=round] :is(#duRound,#duTime,#duClock,#duHint,#duF,#duClues){animation:podfade .4s}
+.qzBig{text-shadow:.04em .04em #ff8a3d,.08em .08em #ff4f9a,.12em .12em #2fc6c0;animation:qzPop .5s cubic-bezier(.2,1.6,.4,1),qzGroove 1.2s .5s ease-in-out infinite alternate}
+#qzOpts button:nth-child(1){--g:#ff8a3d}#qzOpts button:nth-child(2){--g:#ff4f9a}#qzOpts button:nth-child(3){--g:#2fc6c0}#qzOpts button:nth-child(4){--g:#b88cff}
+#qzOpts button{animation:qzIn .55s cubic-bezier(.2,1.7,.4,1) backwards}
+#qzOpts button:nth-child(2){animation-delay:.08s}#qzOpts button:nth-child(3){animation-delay:.16s}#qzOpts button:nth-child(4){animation-delay:.24s}
+#qzOpts button:not(:disabled):hover{rotate:-1.5deg;scale:1.03}
+#qzOpts button.picked{box-shadow:0 0 0 3px var(--accent)}
+#qzOpts button.right{animation:qzBoogie .9s ease-in-out}
+#qzPod .duIcon{animation:qzSway .9s ease-in-out infinite alternate}
+#qzPod li:nth-child(2) .duIcon{animation-delay:-.45s}
+@keyframes qzSpin{to{rotate:1turn}}
+@keyframes qzGroove{from{rotate:-4deg}to{rotate:4deg;scale:1.07}}
+@keyframes qzIn{from{opacity:0;scale:.3;rotate:-12deg}}
+@keyframes qzBoogie{15%{rotate:-4deg;scale:1.08}35%{rotate:4deg;scale:1.08}55%{rotate:-3deg;scale:1.05}75%{rotate:2deg}}
+@keyframes qzSway{from{rotate:-12deg;translate:-2px 0}to{rotate:12deg;translate:2px -3px}}
+#duQuiz.none #qzPod li{--h:5.5em;--d:.7s}
+@media (prefers-reduced-motion:reduce){body:has(#duel[data-phase=quiz]:not([hidden]))::before,#duel[data-phase=round] :is(#duRound,#duTime,#duClock,#duHint,#duF,#duClues),.qzBig,#qzOpts button,#qzOpts button.right,#qzPod .duIcon{animation:none}#qzOpts button:not(:disabled):hover{rotate:none;scale:none}}
+
+/* Until the first map, and again for the final standings, nothing else is in the middle column, so the grey box takes all of it. Spacing is in steps
+   of 8 px; running text is at least 16 px and answers are 64 px tall or more. */
+#duel:is([data-phase=quiz],[data-phase=cd],[data-phase=over]) :is(#duHint,#duF,#duClues){display:none}
+#duel:is([data-phase=quiz],[data-phase=cd],[data-phase=over]) #duStage{display:grid;grid-template-columns:minmax(0,1fr);min-height:clamp(30rem,calc(100vh - 15.5rem),40rem)}
+#duel[data-phase=cd] #duStage>#duMap{grid-area:1/1}
+#duel[data-phase=cd] .duTimer{width:12em;height:12em;margin:0 0 24px}
+:is(#duQuiz,#duFinal){padding:32px;gap:24px}
+.qzTop{font-size:1rem}
+.qzBar{flex:none;height:12px}
+#qzQ{font-size:1.75rem;line-height:1.35}
+#qzQ small{margin-top:24px;font-size:1.125rem}
+.qzBig{font-size:4.5rem;line-height:1.1}
+#qzOpts{flex:1;grid-auto-rows:minmax(64px,1fr);gap:16px;max-height:20rem}
+#qzOpts button{padding:12px 16px;font-size:1.25rem}
+.qzWho{gap:8px;margin-top:12px;font-size:.875rem}
+.qzWho>span{padding:4px 12px}
+#qzNote{font-size:1.125rem;line-height:1.5}
+#duQuiz.top{gap:16px;padding:24px 32px}
+#duQuiz.top #qzQ{font-size:1.5rem}
+#duQuiz.top #qzNote{font-size:1.5rem}
+#qzEnd{width:100%;font-size:1rem}
+#qzTie{font-size:1.125rem;margin-bottom:8px}
+:is(#qzPod,#duPod){min-height:0;margin:0 0 16px;gap:12px;font-size:1rem}
+:is(#qzPod,#duPod) li:nth-child(1){--h:7.5em}:is(#qzPod,#duPod) li:nth-child(2){--h:5.5em}:is(#qzPod,#duPod) li:nth-child(3){--h:4em}
+#qzPod li.tied{--h:5.5em}#duQuiz.none #qzPod li{--h:5.5em}
+:is(#qzPod,#duPod) .duPodWho{gap:4px;margin-bottom:8px}
+:is(#qzPod,#duPod) .duPodWho .duIcon{width:3.5rem;height:3.5rem;font-size:1.5rem}
+#qzPod small{font-size:.875rem}
+:is(#qzRest,#duRanks){column-gap:24px}
+:is(#qzRest,#duRanks) li{padding:8px 4px}
+:is(#qzRest,#duRanks) .duIcon{width:2rem;height:2rem;font-size:1rem}
+#qzRest small{font-size:.875rem}
+#duFinal>p{font-size:1.75rem}
+#duBoardBtns{gap:16px;margin-top:8px}
+#duBoardBtns button{min-height:48px;padding:12px 24px;font-size:1.125rem}
+#duFinal{gap:12px;padding:20px 32px}

@@ -29,7 +29,7 @@ Screenshots are in `evidence/before` and `evidence/after` under the same file na
 | Creating and joining a lobby | Over plain http on a local network, no duel could be created | Player ids work without https | The setup the README describes now works | `02`–`05` |
 | Waiting room | Empty clock bar and zero scores | Hidden until the game starts | Code, players and Start stand out | `06`, `07` |
 | Gameplay at 1280×800 | Clue map ran off the screen | Photo and map sized to the window | No scrolling mid-round | `09`, `10` |
-| Answer submission | A miss showed only in small type at the side | Also said under the answer box | Feedback where the player is looking | `11` |
+| Answer submission | A miss shows only in small type at the side | None: an added sentence under the answer box was removed at the owner's request | | `11` |
 | Score and opponent feedback | A slow reply could erase a guess; a hung request froze the game | Replies ordered; requests time out | The screen stays truthful | `12`–`16` |
 | Match completion | "Play again" offered with nobody left | Disabled, with the lobby code. The podium shown in both captures was added just before this audit | No dead-end button | `17`, `18` |
 | Rematch | Worked | Unchanged | | `19` |

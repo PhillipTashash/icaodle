@@ -2,7 +2,7 @@
 //   node audit/03-testing/tests/capture.mjs before|after      (APP_DIR=<folder> to play another copy of the game)
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, APP_DIR, startServer, startBrowser, answerFor, wrongFor, guess, sleep } from "./harness.mjs";
+import { ROOT, APP_DIR, startServer, startBrowser, passQuiz, answerFor, wrongFor, guess, sleep } from "./harness.mjs";
 
 const tag = process.argv[2] || "after", EV = path.join(ROOT, "audit/evidence");
 const server = await startServer(), browser = await startBrowser();
@@ -35,7 +35,7 @@ try {
   await screen(A, "06-lobby-ready-host"); await screen(B, "07-lobby-ready-guest"); await step("lobby-both", A, "Two players, host can start"); await step("lobby-both", B, "Guest waits for the host");
 
   const tStart = Date.now();
-  await click(A, "#duStart"); await A.until("DUD.phase=='cd'", 4000); await sleep(600); await screen(A, "08-countdown"); await step("countdown", A, "3 second countdown");
+  await click(A, "#duStart"); await A.until("DUD.phase=='quiz'", 4000); await passQuiz(A); await passQuiz(B); await A.until("DUD.phase=='cd'", 45000); await sleep(600); await screen(A, "08-countdown"); await step("countdown", A, "3 second countdown");
   await A.until("DUD.phase=='round'", 8000); await B.until("DUD.phase=='round'", 8000); timing.startToRoundMs = Date.now() - tStart; timing.createToPlayMs = Date.now() - tCreate;
   const tGame = Date.now();
   for (let round = 1; ; round++) {
@@ -63,9 +63,9 @@ try {
   }
   await A.until("DUD.phase=='over'", 15000); await B.until("DUD.phase=='over'", 15000); timing.gameMs = Date.now() - tGame;
   await sleep(3200); await screen(A, "17-final-standings-host"); await screen(B, "18-final-standings-guest"); await step("results", A, "Final standings"); await step("results", B, "Final standings");
-  const tRe = Date.now(); await click(A, "#duAgain"); await B.until("DUD.phase=='cd'||DUD.phase=='round'", 8000); timing.rematchMs = Date.now() - tRe;
+  const tRe = Date.now(); await click(A, "#duAgain"); await B.until("DUD.phase=='quiz'", 8000); timing.rematchMs = Date.now() - tRe;
   await sleep(500); await screen(B, "19-rematch-countdown"); await step("rematch", B, "Rematch starts for both");
-  await A.until("DUD.phase=='round'", 8000); await B.until("DUD.phase=='round'", 8000);
+  await A.until("DUD.phase=='round'", 40000); await B.until("DUD.phase=='round'", 8000);
 
   // error and disconnected states
   await B.network({ offline: true }); await sleep(5000); await screen(B, "20-guest-offline"); await step("offline", B, "Guest loses the network for 5 s");

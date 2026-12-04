@@ -30,12 +30,12 @@ No capacity or scalability claim is made: nothing beyond the sessions in the pla
 
 | Step | Before | After |
 |---|---|---|
-| Create a lobby | 711 ms | 687 ms |
-| Join it | 605 ms | 571 ms |
-| Start to first round (includes the 3 s countdown) | 3,990 ms | 3,924 ms |
-| Own guess shown | 97 ms | 98 ms |
-| Guess seen by the opponent | 656 ms | 751 ms |
-| Rematch seen by the guest | 87 ms | 1,108 ms |
-| Whole match | 169.9 s | 170.3 s |
+| Create a lobby | 711 ms | 710 ms |
+| Join it | 605 ms | 674 ms |
+| Start to first round (includes the 3 s countdown) | 3,990 ms | 4,035 ms |
+| Own guess shown | 97 ms | 97 ms |
+| Guess seen by the opponent | 656 ms | 563 ms |
+| Rematch seen by the guest | 87 ms | 86 ms |
+| Whole match | 169.9 s | 170.2 s |
 
-No change is claimed from these. The opponent and rematch figures depend on when the other browser's next check-in falls: it asks every 0.7 s during a round and every 1.2 s on the results screen, and neither interval was changed. The rematch pair is a short and a long sample of that wait.
+No change is claimed from these. The opponent and rematch figures depend on when the other browser's next check-in falls: it asks every 0.7 s during a round and every 1.2 s on the results screen, and neither interval was changed.

@@ -14,7 +14,7 @@ function rig({ stored = {}, files = {} } = {}) {
     resume() { log.push("ctx.resume"); }
     async close() { log.push("ctx.close"); this.closed = true; }
     createBufferSource() { return { connect() {}, start() { log.push("file.start"); }, stop() { log.push("file.stop"); } }; }
-    createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
+    createGain() { return { gain: { cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
     createBiquadFilter() { return { frequency: {}, connect() {} }; }
     createOscillator() { return { frequency: {}, connect() {}, start() { log.push("osc.start"); }, stop() {} }; }
     get currentTime() { return 0; }
@@ -35,6 +35,27 @@ function rig({ stored = {}, files = {} } = {}) {
   return { log, store, make, counts: () => ({ players, contexts }) };
 }
 const settle = () => new Promise((r) => setTimeout(r, 5));
+
+test("the duel's music: the loop returns only when asked, the outro plays to its end, and asking again changes nothing", async () => {
+  const r = rig({ files: { "duel_song_loopable.wav": 1, "duel_mid_results_into_main_loop.wav": 1, "duel_outro.wav": 1 } }), s = r.make();
+  s.unlock(); await settle();
+  const n = (w) => r.log.filter((x) => x === w).length;
+  s.music("main", 1); s.music("main", 1); assert.equal(n("file.start"), 1);
+  s.music("results", 1); s.music("results", 1); assert.equal(n("file.start"), 2); // nothing queued behind the results song
+  const before = n("file.stop"); s.music("main", 2); assert.equal(n("file.start"), 3); assert.equal(n("file.stop"), before); // the results song plays out under it
+  s.music("outro"); s.music("outro"); assert.equal(n("file.start"), 4);
+  const stops = n("file.stop"); s.music(null); assert.equal(n("file.stop"), stops); // a rematch doesn't cut the outro off
+  s.setEnabled(false); s.music("main"); assert.equal(n("file.start"), 4); // muted
+});
+
+test("the quiz tune comes back after a mute", async () => {
+  const r = rig({ files: { "trivia_music.wav": 1 } }), s = r.make();
+  s.unlock(); await settle();
+  const starts = () => r.log.filter((x) => x === "file.start").length;
+  s.music("quiz"); s.music("quiz"); assert.equal(starts(), 1);
+  s.setEnabled(false); s.music("quiz"); assert.equal(starts(), 1);
+  s.setEnabled(true); s.music("quiz"); assert.equal(starts(), 2);
+});
 
 test("SSR safety: importing and creating a sound with no window/AudioContext never throws, and plays nothing", () => {
   assert.equal(typeof globalThis.window, "undefined");

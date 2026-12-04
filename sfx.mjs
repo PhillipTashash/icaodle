@@ -33,6 +33,14 @@ export const EVENTS = {
   triviaWinner: { file: "trivia_winner_announce", cue: "notification" }, // the lobby trivia winner is announced...
   triviaLoser: { file: "trivia_loser_announce", cue: "blocked" }, // ...and what everyone else who played hears instead
   horn1: { file: "horn1", cue: "achievement" }, horn2: { file: "horn2", cue: "achievement" }, horn3: { file: "horn3", cue: "achievement" }, horn4: { file: "horn4", cue: "achievement" }, // ...with one of these horns on top
+  quizMusic: { file: "trivia_music", cue: "notification", volume: 0.2 }, // the opening duel quiz, for as long as it lasts (stop("quizMusic") ends it)
+  duelMain: { file: "duel_song_loopable", cue: "notification" }, // the duel's music, through music() below: this loops during the rounds,
+  duelResults: { file: "duel_mid_results_into_main_loop", cue: "notification" }, // this plays once over each round's answer and leads back into it,
+  duelOutro: { file: "duel_outro", cue: "notification" }, // and this ends the game
+  cloudsIn: { file: "clouds_in", cue: "notification", fade: [4, 6] }, // a sabotage, as the clouds appear: it fades from 4 s and is silent by 6 s, with them
+  fwLight: { file: "firework_light", cue: "notification", volume: 1.6 }, // a celebration firework going up (a quiet recording, so turned up)
+  fwBoom1: { file: "firework_explosion_1", cue: "notification", volume: 0.5 }, fwBoom2: { file: "firework_explosion_2", cue: "notification", volume: 0.5 }, // ...and bursting: one of these four
+  fwBoom3: { file: "firework_explosion_3", cue: "notification", volume: 0.5 }, fwBoom4: { file: "firework_explosion_4", cue: "notification", volume: 0.5 },
   soundOn: { cue: "toggle-on" },                  // sound switched back on (muting is silent: mute must be immediate)
 };
 
@@ -46,7 +54,7 @@ export function createSound({ createUISFX, storage = null, AudioContextCtor = nu
   try { if (saved.enabled === undefined && storage?.getItem("muted") === "1") saved.enabled = false; } catch {}
   let enabled = saved.enabled !== false, volume = clamp(saved.volume ?? DEFAULT_VOLUME);
   let ui = null, ctx = null;
-  const files = new Map(), active = new Set(); // decoded user files; user-file sources currently sounding
+  const files = new Map(), active = new Set(), playing = new Map(); // playing: the latest file source of each event, so one can be stopped. files: decoded user files; user-file sources currently sounding
   const save = () => { try { storage?.setItem(KEY, JSON.stringify({ enabled, volume })); } catch {} };
 
   // Ask the server which files exist in /sounds (no 404 probing), then decode the ones the game uses.
@@ -63,14 +71,14 @@ export function createSound({ createUISFX, storage = null, AudioContextCtor = nu
       } catch {}
     }
   }
-  function playFile(n, vol = 1) {
+  function playFile(n, vol = 1, fade, rate = 1) { // rate: playback speed, which is also the pitch // fade: [from, to] in seconds, down to silence
     const b = files.get(n);
     if (!b || !ctx) return false;
     try {
       const s = ctx.createBufferSource(), g = ctx.createGain();
-      s.buffer = b; g.gain.value = vol * volume; s.connect(g); g.connect(ctx.destination);
+      s.buffer = b; if (rate !== 1) s.playbackRate.value = rate; g.gain.value = vol * volume; if (fade) { g.gain.setValueAtTime(vol * volume, ctx.currentTime + fade[0]); g.gain.linearRampToValueAtTime(0, ctx.currentTime + fade[1]); } s.connect(g); g.connect(ctx.destination);
       active.add(s); s.onended = () => active.delete(s); s.start();
-      return true;
+      return { s, g };
     } catch { return false; }
   }
 
@@ -105,6 +113,51 @@ export function createSound({ createUISFX, storage = null, AudioContextCtor = nu
       else tone(1320, t, 0.14, 0.003, 0.08); } catch {} },
   };
 
+  // The trivia results: the winner's lightning strike.
+  function hiss(t, peak, decay, type, freq) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf(); f.type = type; f.frequency.value = freq;
+    g.gain.setValueAtTime(Math.max(0.0001, peak * volume), t); g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    s.connect(f); f.connect(g); g.connect(ctx.destination); run(s, t, t + decay + 0.02);
+  }
+  // the winner's crown lands: a soft pop, then a bright two-note ping
+  extra.ping = () => { if (!ok()) return; const t = ctx.currentTime; try { tone(220, t, 0.4, 0.003, 0.09, "sine", 520); tone(1568, t + 0.08, 0.3, 0.004, 0.7); tone(2349, t + 0.14, 0.18, 0.004, 0.6); } catch {} };
+  extra.zap = () => { if (!ok()) return; const t = ctx.currentTime; try { tone(1800, t, 0.25, 0.004, 0.25, "sawtooth", 90); hiss(t, 0.5, 0.35, "highpass", 2500); } catch {} };
+
+  // The duel's music. music(kind) is asked at every check-in and does nothing if that is already what's playing, so a file still loading, a page
+  // reloaded mid-game or sound switched back on all catch up by themselves. "main" loops. "results" (one per round: id) plays once while the loop
+  // fades away under it, timed from `secs` (how long until the next map) so that its ending, with the swell it finishes on, is still sounding when the
+  // map appears: the loop then starts over and fades up across it. "outro" comes in at full strength and always plays to its own end; "quiz" is the
+  // opening quiz's tune and keeps its place, so after a mute it comes back where it would have been by then. Anything else fades the music away.
+  const SONG = { quiz: "quizMusic", main: "duelMain", results: "duelResults", outro: "duelOutro" }, SONG_VOL = 0.1;
+  let song = null, tracks = [], quizAt = null;
+  const TAIL = 0.8; // seconds of the results song left when the next map appears: the overlap with the loop
+  const buffer = (kind) => files.get(EVENTS[SONG[kind]].file);
+  function fadeOut(t, secs) {
+    for (const { s, g } of tracks) { try { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value || 0, t); g.gain.linearRampToValueAtTime(0, t + secs); s.stop(t + secs + 0.05); } catch {} }
+    tracks = [];
+  }
+  function track(buf, at, secs, loop, vol = SONG_VOL, from = 0) {
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.loop = loop;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol * volume, at + secs); s.connect(g); g.connect(ctx.destination);
+    active.add(s); s.onended = () => active.delete(s); s.start(at, from); tracks.push({ s, g });
+  }
+  extra.music = (kind, id, secs = 0) => {
+    if (kind !== "quiz") quizAt = null; else if (ctx) quizAt ??= ctx.currentTime;
+    if (!ok()) { song = null; return; }
+    const token = !SONG[kind] ? null : kind === "results" ? kind + id : kind;
+    if (token === song) return;
+    const t = ctx.currentTime;
+    try {
+      if (!token) { if (song !== "outro") fadeOut(t, song === "quiz" ? 2.5 : 1.5); song = null; return; } // an outro is left to finish, also into a rematch
+      const buf = buffer(kind); if (!buf) return; // not loaded yet: asked again at the next check-in
+      const over = kind === "main" && song?.startsWith("results"), lead = kind === "results" ? secs - ((buf.duration || 0) - TAIL) : 0;
+      const from = kind === "quiz" ? t - quizAt : Math.max(0, -lead);
+      if (from >= buf.duration) return;
+      if (over) tracks = []; else fadeOut(t, kind === "main" ? 0.5 : 1.2); // the results song is left to play out under the returning loop
+      track(buf, t + Math.max(0, lead), kind === "main" ? (over ? 1 : 0.5) : kind === "results" ? 0.3 : 0.02, kind === "main", EVENTS[SONG[kind]].volume ?? SONG_VOL, from); song = token; // no fade-in on the outro: it opens with its big hit
+    } catch {}
+  };
+
   return {
     ...extra,
     get enabled() { return enabled; },
@@ -133,17 +186,23 @@ export function createSound({ createUISFX, storage = null, AudioContextCtor = nu
     play(event, extra) { // extra: uisfx play options, e.g. { playbackRate: 2 } for an octave up
       const e = EVENTS[event];
       if (!e || !ui || !enabled) return null;
-      if (e.file && playFile(e.file, e.volume)) return "file";
+      const f = e.file && playFile(e.file, e.volume, e.fade, extra?.playbackRate);
+      if (f) { playing.set(event, f); return "file"; }
       if (e.tone) return beep(e.tone, e.volume) ? "tone" : null;
       const o = { ...(e.volume === undefined ? {} : { volume: e.volume }), ...extra };
       return ui.play(e.cue, Object.keys(o).length ? o : undefined) ? "cue" : null; // play() can return null
+    },
+    // Fades out an event's own sound file over `secs`, if it is still sounding.
+    stop(event, secs = 0.6) {
+      const f = playing.get(event); playing.delete(event);
+      try { f?.g.gain.setTargetAtTime(0, ctx.currentTime, secs / 4); f?.s.stop(ctx.currentTime + secs); } catch {}
     },
     setEnabled(on) {
       on = !!on;
       if (!on) { // stop everything first so muting is immediate
         ui?.stopAll();
         for (const s of active) { try { s.stop(); } catch {} }
-        active.clear();
+        active.clear(); song = null; tracks = [];
       }
       enabled = on; ui?.setEnabled(on); save();
       if (on) this.play("soundOn");

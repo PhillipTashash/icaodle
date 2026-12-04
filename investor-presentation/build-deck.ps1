@@ -104,7 +104,7 @@ Add-Tag $s 126 366 'FIXED' $GREEN; Add-Tag $s 196 366 'OPEN' $GREY
 $null = Add-Text $s 580 100 340 18 'Defects that hurt players' 14 $INK -Bold
 $y = 130; foreach ($d in @(@('No duel over plain http on a local network', 'The setup the README describes failed with "bad request".'), @('A slow reply could erase your guess', 'Old server replies redrew over newer ones.'), @('One hung request froze the game', 'Check-ins stopped for good.'), @('Shared networks were locked out', '3 full lobbies on one address: 505 of 1,290 check-ins refused.'), @('Solo misses invisible in narrow windows', 'A guess was spent with nothing on screen.'))) {
   Add-Point $s 580 $y 340 $d[0] $d[1] $RED; $y += 60 }
-$null = Add-Text $s 40 420 500 60 'Improvement opportunities, not defects: phone support, a lobby ready state, clearer sabotage wording, screen-reader support for airport search.' 12 $MUTED
+$null = Add-Text $s 40 420 500 60 'Improvement opportunities, not defects: phone support, a lobby ready state, screen-reader support for airport search.' 12 $MUTED
 
 # 5 reliability
 $s = Add-Slide 'Multiplayer reliability' 'The server decides; the screen now keeps up honestly' 'Each item below has a browser or request-level playtest that failed on the original and passed after the change.'
@@ -126,16 +126,15 @@ Add-Point $s 337 412 285 'No scrolling mid-round' 'Clue map bottom: 946 px befor
 Add-Point $s 634 412 285 'Same layout and identity' 'Three columns, dark theme and amber kept.'
 
 # 7 gameplay transformation
-$s = Add-Slide 'Gameplay transformation' 'Feedback where the player is looking' ("Interactions in the scripted match are unchanged (host {0}, guest {1}): the gain is clarity, not fewer steps." -f $ta.interactions.host, $ta.interactions.guest)
+$s = Add-Slide 'Gameplay transformation' 'Winner-takes-all sabotage and a quieter lobby' 'Sabotage was reworked after the audit playtests: one button clouds every rival''s screen for about six seconds.'
 Add-Tag $s 40 98 'BEFORE' $RED; Add-Tag $s 488 98 'AFTER' $GREEN
-$null = Add-Shot $s 'before\11-wrong-answer-own.jpg' 40 122 300 'Before: a miss shows only in small text at the left' $RED
-$null = Add-Shot $s 'after\11-wrong-answer-own.jpg' 488 122 300 'After: the miss is explained under the answer box and the arrow is visible' $GREEN
-$null = Add-Shot $s 'before\06-lobby-ready-host.jpg' 40 318 280 'Before: lobby with an empty clock bar and zero scores' $RED
-$null = Add-Shot $s 'after\06-lobby-ready-host.jpg' 488 318 280 'After: a quieter lobby' $GREEN
-$null = Add-Text $s 348 150 124 120 'A miss in small type, far from the answer box' 11 $MUTED
-$null = Add-Text $s 796 150 124 120 'The miss in words under the answer box, plus the arrow on the map' 11 $INK
-$null = Add-Text $s 330 350 140 100 'Lobby: empty clock bar and 0 pts' 11 $MUTED
-$null = Add-Text $s 778 350 142 100 'Lobby: only who is here, the code and Start' 11 $INK
+$null = Add-Shot $s 'before\06-lobby-ready-host.jpg' 40 122 400 'Before: lobby with an empty clock bar and zero scores' $RED
+$null = Add-Shot $s 'after\06-lobby-ready-host.jpg' 488 122 400 'After: a quieter lobby' $GREEN
+$null = Add-Text $s 40 384 400 40 'Lobby before: empty clock bar and 0 pts for everyone.' 12 $MUTED
+$null = Add-Text $s 488 384 400 40 'Lobby after: only who is here, the code and Start.' 12 $INK
+Add-Point $s 40 432 285 'Earned in the lobby' 'Winning the waiting-room trivia gives one sabotage.'
+Add-Point $s 337 432 285 'Announced to all' 'The countdown shows who holds it.'
+Add-Point $s 634 432 285 'Used once, on everyone' 'The holder picks the moment.'
 
 # 8 engineering
 $s = Add-Slide 'Engineering improvements' 'Safer limits, lighter sound, more tests' 'Measured on one Windows machine against a local server with headless Edge. Medians; no real network. Details: audit/05-performance.'
@@ -182,7 +181,7 @@ $s = Add-Slide 'Product quality: before vs after' 'Scored only by what was obser
 $lb = Get-Pass $rb '^[LCMG]'; $la = Get-Pass $ra '^[LCMG]'; $ib = Get-Pass $rb '^I'; $ia = Get-Pass $ra '^I'
 $table = @(@('Category', 'Before', 'After'),
   @('UI clarity (1280 x 800 duel)', 'Clue map off screen; no offline notice', 'Clue map on screen; offline notice'),
-  @('Gameplay flow (scripted match)', ('Create to first round {0:N1} s' -f ($tb.timing.createToPlayMs / 1000)), ('{0:N1} s: unchanged; clearer miss feedback' -f ($ta.timing.createToPlayMs / 1000))),
+  @('Gameplay flow (scripted match)', ('Create to first round {0:N1} s' -f ($tb.timing.createToPlayMs / 1000)), ('{0:N1} s: unchanged' -f ($ta.timing.createToPlayMs / 1000))),
   @('Multiplayer reliability playtests', ('{0} of {1} pass' -f $lb[0], $lb[1]), ('{0} of {1} pass' -f $la[0], $la[1])),
   @('Devices and access playtests', ('{0} of {1} pass' -f $ib[0], $ib[1]), ('{0} of {1} pass' -f $ia[0], $ia[1])),
   @('Sound download, first click', (Get-Mb $mb.soundBytesDownloaded), (Get-Mb $ma.soundBytesDownloaded)),

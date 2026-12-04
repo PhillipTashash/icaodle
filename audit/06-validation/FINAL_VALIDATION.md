@@ -18,7 +18,7 @@ Run on the final code on 4 December 2026, on one Windows 11 machine.
 | Phone | Still blocked by design; the invite screen now shows the code (I05, emulated) |
 | Data compatibility | No change to the format of the stored files; no migration |
 
-After the full runs, one punctuation mark was removed from the phone invite text (it wrapped onto its own line). The phone scenario (I05) and the unit tests were rerun, its screenshot retaken and the container rebuilt. The narrow-window pair (`28`) was also retaken with longer waits, because the airport photo had not loaded.
+Later changes the owner asked for (one sabotage button for everyone, a countdown notice, no miss sentence, no outline on the clue map, a centred podium) were followed by a new full playtest run (54 of 54) and a new match capture. The cloud animation was restyled after that run; it was checked with the unit tests and captured frames, not with another full run. The narrow-window pair (`28`) predates these changes.
 
 ## Full match lifecycle covered
 

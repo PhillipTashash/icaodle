@@ -1,5 +1,5 @@
 {
- "when": "2026-12-04T14:57:02.056Z",
+ "when": "2026-12-04T15:36:53.046Z",
  "browser": "Edg/158.0.4370.45",
  "node": "v24.16.0",
  "total": 54,
@@ -12,7 +12,7 @@
    "title": "A player creates a lobby and gets a 4-letter code",
    "status": "pass",
    "detail": "",
-   "seconds": 0.6
+   "seconds": 0.8
   },
   {
    "id": "L02",
@@ -21,7 +21,7 @@
    "title": "A second player joins by code and both screens show two players",
    "status": "pass",
    "detail": "",
-   "seconds": 1.9
+   "seconds": 1.8
   },
   {
    "id": "L03",
@@ -30,7 +30,7 @@
    "title": "An invalid code is refused with a clear message",
    "status": "pass",
    "detail": "",
-   "seconds": 0.4
+   "seconds": 0.5
   },
   {
    "id": "L04",
@@ -57,7 +57,7 @@
    "title": "A guest joins and immediately leaves: the host is back to one player",
    "status": "pass",
    "detail": "",
-   "seconds": 0.9
+   "seconds": 1
   },
   {
    "id": "L07",
@@ -66,7 +66,7 @@
    "title": "The host leaves before the start: the guest is told the lobby closed",
    "status": "pass",
    "detail": "",
-   "seconds": 2.1
+   "seconds": 2.3
   },
   {
    "id": "L08",
@@ -75,7 +75,7 @@
    "title": "The host refreshes in the lobby: same lobby, same seat, guest unaffected",
    "status": "pass",
    "detail": "",
-   "seconds": 10.7
+   "seconds": 10.8
   },
   {
    "id": "L09",
@@ -84,7 +84,7 @@
    "title": "The host closes the tab: the guest is told within 15 seconds",
    "status": "pass",
    "detail": "",
-   "seconds": 10.5
+   "seconds": 10.7
   },
   {
    "id": "L10",
@@ -138,7 +138,7 @@
    "title": "Both players answer at the same moment: both score, both screens agree",
    "status": "pass",
    "detail": "",
-   "seconds": 6.4
+   "seconds": 6.5
   },
   {
    "id": "G02",
@@ -228,7 +228,7 @@
    "title": "A delayed, older server reply never rolls the screen back",
    "status": "pass",
    "detail": "",
-   "seconds": 9.7
+   "seconds": 9.9
   },
   {
    "id": "G12",
@@ -237,7 +237,7 @@
    "title": "One check-in that never comes back does not freeze the game",
    "status": "pass",
    "detail": "",
-   "seconds": 11.3
+   "seconds": 11.4
   },
   {
    "id": "G13",
@@ -246,7 +246,7 @@
    "title": "A refresh during a round brings the player back with the same score",
    "status": "pass",
    "detail": "",
-   "seconds": 6.1
+   "seconds": 6.3
   },
   {
    "id": "G14",
@@ -255,7 +255,7 @@
    "title": "A lost connection is shown to the player",
    "status": "pass",
    "detail": "",
-   "seconds": 6.4
+   "seconds": 6.6
   },
   {
    "id": "G15",
@@ -264,7 +264,7 @@
    "title": "After a short disconnection the game carries on and the notice clears",
    "status": "pass",
    "detail": "",
-   "seconds": 11.4
+   "seconds": 11.5
   },
   {
    "id": "G16",
@@ -282,7 +282,7 @@
    "title": "A server restart mid-game ends the duel with an explanation on both screens",
    "status": "pass",
    "detail": "",
-   "seconds": 6.4
+   "seconds": 6.5
   },
   {
    "id": "G18",
@@ -291,7 +291,7 @@
    "title": "800 ms of network delay: the game is still playable",
    "status": "pass",
    "detail": "",
-   "seconds": 7.5
+   "seconds": 7.6
   },
   {
    "id": "G19",
@@ -372,7 +372,7 @@
    "title": "A guest can leave from the final standings and the host sees them go",
    "status": "pass",
    "detail": "",
-   "seconds": 40.5
+   "seconds": 40.4
   },
   {
    "id": "C04",
@@ -399,7 +399,7 @@
    "title": "Ten lobbies of two (20 sessions) play at once without crossing over",
    "status": "pass",
    "detail": "",
-   "seconds": 3.1
+   "seconds": 3.2
   },
   {
    "id": "M02",
@@ -417,7 +417,7 @@
    "title": "Three full lobbies behind one shared address (a school or office) are not rate-limited",
    "status": "pass",
    "detail": "",
-   "seconds": 0.3
+   "seconds": 0.4
   },
   {
    "id": "I01",

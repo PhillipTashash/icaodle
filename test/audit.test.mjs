@@ -35,6 +35,12 @@ test("server: long guesses, shared addresses, a trusted proxy and compression", 
   const shared = { "cf-connecting-ip": "203.0.113.7" };
   const a = await post({ action: "create", id: "a", name: "Ann" }, shared);
   await post({ action: "join", id: "b", name: "Bo", code: a.code }, shared);
+  // a game starts with the quiz: both answer every question, which brings the first round
+  for (let v = await post({ action: "start", id: "a", code: a.code }, shared); v.phase !== "round"; v = await post({ action: "sync", id: "a", code: a.code }, shared)) {
+    if (v.quiz?.ready && v.quiz.mine == null) for (const id of ["a", "b"]) await post({ action: "quiz", id, code: a.code, q: v.quiz.i, choice: 0 }, shared);
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  assert.equal((await post({ action: "guess", id: "a", code: a.code, g: "KLAXZZZZ" }, shared)).error, "Type an airport code, like KLAX or LAX.");
   // strangers from one address run out; players already seated in a duel don't
   let refused = 0;
   for (let i = 0; i < 820; i++) if ((await post({ action: "sync", id: "nobody", code: "ZZZZ" }, shared)).status === 429) refused++;
@@ -44,9 +50,6 @@ test("server: long guesses, shared addresses, a trusted proxy and compression", 
   let seat = 0;
   for (let i = 0; i < 320; i++) if ((await post({ action: "sync", id: "b", code: a.code }, shared)).status === 429) seat++;
   assert.ok(seat > 0);
-  await post({ action: "start", id: "a", code: a.code }, shared);
-  await new Promise((r) => setTimeout(r, 3100));
-  assert.equal((await post({ action: "guess", id: "a", code: a.code, g: "KLAXZZZZ" }, shared)).error, "Type an airport code, like KLAX or LAX.");
   const raw = (p, enc) => new Promise((ok) => http.get(`http://127.0.0.1:${port}${p}`, { headers: { "accept-encoding": enc } }, (r) => { const c = []; r.on("data", (d) => c.push(d)); r.on("end", () => ok({ headers: r.headers, body: Buffer.concat(c) })); }));
   const file = fs.readFileSync("sounds/countdown.wav"), br = await raw("/sounds/countdown.wav", "br, gzip"), gz = await raw("/sounds/countdown.wav", "gzip"), plain = await raw("/sounds/countdown.wav", "identity");
   assert.equal(br.headers["content-encoding"], "br");

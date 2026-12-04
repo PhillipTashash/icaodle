@@ -17,6 +17,13 @@ Drop your audio files in this folder with **exactly these names** and a `.wav` (
 | `trivia_winner_announce.wav` | You win (or tie) the lobby trivia | |
 | `trivia_loser_announce.wav` | You played the lobby trivia and somebody else won | |
 | `horn1.wav` to `horn4.wav` | One of the four, picked at random, plays with the trivia winner announcement (tied winners hear the same one) | |
+| `clouds_in.wav` | A sabotage: plays as the clouds appear and fades out between 4 and 6 seconds | Wind, rumble, whatever sells the clouds |
+| `firework_light.wav` | A celebration firework goes up on the final standings, each at a random pitch | A short whoosh or whistle |
+| `firework_explosion_1.wav` to `_4.wav` | That firework bursts: one of the four, picked at random | Bangs and crackles |
+| `trivia_music.wav` | The three-question quiz at the start of a duel; it fades out as the countdown to the game starts (about 55 seconds is enough) | Quiz-show tension |
+| `duel_song_loopable.wav` | A duel's rounds; it loops | Seamless loop |
+| `duel_mid_results_into_main_loop.wav` | Once over each round's answer; the loop returns with the next map | About 4 s (the answer is up for 4.2 s) |
+| `duel_outro.wav` | The end of a duel, in place of the win and lose stingers | |
 | `countdown.wav` | Each of the last 3 seconds of the lobby countdown, and each of the last 5 seconds of a friend game. Optional; a short synthesized beep is used if missing | A quick, clear beep or tick, 100 to 200 ms |
 | `minute.wav` | A friend game: each minute that runs out of the 5. Optional; a synthesized beep is used if missing | A clear, short beep, about 300 ms |
 | `go.wav` | The moment a friend game starts. Optional; a longer, higher synthesized beep is used if missing | A start signal, up to about half a second |
