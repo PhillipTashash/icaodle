@@ -36,6 +36,7 @@ function triviaTick(r, now) {
     if ((can.length > 1 && fin.length === can.length) || (t.due && now >= t.due)) {
       const score = k => t.qs.filter((x, i) => t.ans[k][i] === x.a).length, top = Math.max(0, ...fin.map(([k]) => score(k)));
       const best = fin.length > 1 && top > 0 ? fin.filter(([k]) => score(k) === top) : [];
+      for (const [, q] of best) q.sab = true; // winning the trivia earns a sabotage
       t.final = { in: new Set(fin.map(([k]) => k)), win: new Set(best.map(([k]) => k)), names: best.map(([, q]) => q.name) };
     }
   }
@@ -168,9 +169,9 @@ function stateSet(mode, st, off) {
   while (pick.length < PER && pool.length) { const a = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; if (!seen.has(cityKey(a))) { seen.add(cityKey(a)); pick.push(a); } }
   return pick.map(a => [...a, altsOf(a), nearMajor(a)]);
 }
-// Everything a player types or sends is untrusted. Names: no control, invisible or direction-changing characters, no angle brackets, one space between words, 12 characters.
-const NAME_BAD = new RegExp("[" + [[0, 31], [127, 159], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x2069], [0xfeff, 0xfeff]].map(([x, y]) => String.fromCharCode(x) + "-" + String.fromCharCode(y)).join("") + "<>]", "g"); // control, zero-width, line/paragraph separators, direction overrides, BOM, angle brackets
-const cleanName = t => [...String(t ?? "").replace(NAME_BAD, "").replace(/\s+/g, " ").trim()].slice(0, 12).join("");
+// Everything a player types or sends is untrusted. Names: letters and numbers only (any alphabet), 12 characters.
+const NAME_BAD = new RegExp("[" + [[0, 31], [127, 159], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x2069], [0xfeff, 0xfeff]].map(([x, y]) => String.fromCharCode(x) + "-" + String.fromCharCode(y)).join("") + "<>]", "g"); // kept out of share titles and feedback: control, zero-width, line/paragraph separators, direction overrides, BOM, angle brackets
+const cleanName = t => [...String(t ?? "").normalize("NFC").replace(/[^\p{L}\p{N}]/gu, "")].slice(0, 12).join("");
 const validId = t => typeof t === "string" && /^[\w-]{1,64}$/.test(t); // player ids are random UUIDs; "__proto__" still passes, which is safe because duel players and trivia answers are null-prototype objects and scores are only written when the id is not already "in" the object
 // A small rate limit per client address (behind a tunnel the real address is in a header): at most N requests a minute per route.
 const hits = new Map();
@@ -178,7 +179,7 @@ const hits = new Map();
 // tunnel's own loopback hop (see LOOPBACK above) -- otherwise this port was reached some other way, and the headers are just more attacker-supplied text
 // that would let one visitor claim a fresh "address" on every request and dodge every limiter below.
 const clientIp = req => { const real = String(req.socket.remoteAddress || "");
-  if (!LOOPBACK.test(real)) return real.slice(0, 64);
+  if (!LOOPBACK.test(real) && process.env.TRUST_PROXY !== "1") return real.slice(0, 64); // TRUST_PROXY=1: only the tunnel can reach this port (Docker's forwarding hides that it is loopback), so its header may be believed
   return String(req.headers["cf-connecting-ip"] || req.headers["x-forwarded-for"] || real).split(",")[0].trim().slice(0, 64); };
 function limited(req, route, max) {
   const now = Date.now(), k = route + "|" + clientIp(req); let h = hits.get(k);
@@ -205,7 +206,7 @@ const cleanList = l => { if (!Array.isArray(l)) return undefined; const out = []
 // points and can come back); only DUEL_MAX can join, and nobody joins a game in progress. Duels never touch the daily scores or stats.
 // Ceiling: the satellite picture itself shows the place, so a scripted browser could still look the airport up from the map. Nothing short of not
 // showing the map stops that.
-const duels = new Map(), DUEL_MAX = 5, DUEL_ROUNDS = 5, DUEL_PTS = 1000, DUEL_RMS = 60000, DUEL_STATE_AT = 10000, DUEL_CITY_AT = 30000, DUEL_NAME_AT = 45000, DUEL_LETTERS = [0, 20000, 35000, 50000], DUEL_REACTS = 5, DUEL_GAP = 3000, DUEL_PAUSE = 6000, DUEL_CD = 3000, DUEL_GONE = 20000, DUEL_IDLE = 15 * 60000;
+const duels = new Map(), DUEL_MAX = 5, DUEL_ROUNDS = 5, DUEL_PTS = 1000, DUEL_RMS = 60000, DUEL_STATE_AT = 10000, DUEL_CITY_AT = 30000, DUEL_NAME_AT = 45000, DUEL_LETTERS = [0, 20000, 35000, 50000], DUEL_REACTS = 5, DUEL_GAP = 3000, DUEL_PAUSE = 6000, DUEL_CD = 3000, DUEL_GONE = 20000, DUEL_HOST_GONE = 60000, DUEL_BYE = 8000, DUEL_IDLE = 15 * 60000;
 const duelPlaying = d => d.order.filter(k => !d.players[k].gone);
 // A shorter airport name for the duel's map labels: "Buffalo Niagara International Airport" -> "Buffalo Niagara Intl".
 const shortName = n => String(n).replace(/\bInternational\b/g, "Intl").replace(/\bRegional\b/g, "Rgnl").replace(/\bMunicipal\b/g, "Muni").replace(/\bMemorial\b/g, "Mem.").replace(/\bCounty\b/g, "Co.")
@@ -226,13 +227,26 @@ function duelEndRound(d, now, el) { // the round's points go on each player's re
   for (const k of d.order) (d.players[k].per ||= [])[d.n - 1] = d.solved[k] || 0;
   Object.assign(d, { phase: "pause", t: now, el });
 }
+// A sabotage (cloud cover over their airport), won at the waiting-room trivia and spent on a rival during a round. One hit per player per round, so nobody gets piled on.
+function sabAct(d, id, p, now) {
+  const me = d.players[id], to = d.order.find(k => k !== id && d.players[k].c === p.to && !d.players[k].gone);
+  if (!me.sab) return "You don't have a sabotage.";
+  if (d.phase !== "round") return "Save it for a round.";
+  if (!to) return "Pick who to hit.";
+  if (d.solved[to] != null) return d.players[to].name + " already got this one.";
+  if (d.hit?.[to] === d.n) return d.players[to].name + " has already been hit this round.";
+  me.sab = false; (d.hit ||= Object.create(null))[to] = d.n; d.act = now;
+  (d.fx ||= []).push({ n: d.fxN = (d.fxN || 0) + 1, to, from: me.name, at: now }); d.fx.splice(0, d.fx.length - 10);
+  return null;
+}
 function duelTick(d) {
   const now = Date.now(), live = ["cd", "round", "pause"].includes(d.phase);
   for (const k of d.order.slice()) if (now - d.players[k].seen > DUEL_GONE) { // stopped checking in (closed the page, lost the connection)
     if (live) d.players[k].gone = true; // in a game: out of the rounds, but still on the board
-    else { delete d.players[k]; d.order = d.order.filter(x => x !== k); }
+    else if (k !== d.host) { delete d.players[k]; d.order = d.order.filter(x => x !== k); }
   }
-  if (!d.order.includes(d.host)) d.host = d.order[0]; // the host left: the next one in line takes over
+  const host = d.players[d.host];
+  if (host && (now - host.seen > DUEL_HOST_GONE || host.bye && now - host.bye > DUEL_BYE)) d.closed ||= now; // the host's page closed and didn't come back (a reload does), or the host went silent (longer than others get, so switching apps to send the code is safe)
   if (live && !duelPlaying(d).length) duelOver(d, now); // everybody left
   if (d.phase === "wait") triviaTick(d, now); // trivia while the duel waits to start
   if (d.phase === "cd" && now - d.t >= DUEL_CD) duelRound(d, now);
@@ -248,9 +262,9 @@ function duelView(d, id) {
   const now = Date.now(), me = d.players[id], inRound = d.a && (d.phase === "round" || d.phase === "pause"), open = d.phase === "pause" || d.phase === "over";
   const out = { duel: true, code: d.code, phase: d.phase, n: d.n, rounds: DUEL_ROUNDS, max: DUEL_MAX, pts: DUEL_PTS, rms: DUEL_RMS, stateAt: DUEL_STATE_AT, cityAt: DUEL_CITY_AT, nameAt: DUEL_NAME_AT, letters: DUEL_LETTERS, host: d.host === id,
     left: d.phase === "cd" ? DUEL_CD - (now - d.t) : d.phase === "round" ? DUEL_RMS - (now - d.t) : d.phase === "pause" ? DUEL_PAUSE - (now - d.t) : null,
-    me: { name: me.name, c: me.c, total: me.total, wait: Math.max(0, me.last + DUEL_GAP - now), solved: inRound ? d.solved[id] ?? null : null },
+    me: { name: me.name, c: me.c, sab: !!me.sab, total: me.total, wait: Math.max(0, me.last + DUEL_GAP - now), solved: inRound ? d.solved[id] ?? null : null },
     players: d.order.map(k => { const q = d.players[k];
-      return { name: q.name, c: q.c, total: q.total, me: k === id, host: k === d.host, online: now - q.seen < 6000 && !q.gone, gone: !!q.gone, solved: inRound ? d.solved[k] ?? null : null,
+      return { name: q.name, c: q.c, total: q.total, hit: d.phase === "round" && d.hit?.[k] === d.n, me: k === id, host: k === d.host, online: now - q.seen < 6000 && !q.gone, gone: !!q.gone, solved: inRound ? d.solved[k] ?? null : null,
         guesses: !inRound ? [] : k === id ? d.g.filter(x => x.who === k).map(({ code, ok, heat, deg, mi, lat, lon }) => ({ code, ok, heat, deg, mi, lat, lon })) : d.g.filter(x => x.who === k && !x.ok).map(({ code, heat, deg, lat, lon }) => ({ code, heat, deg, lat, lon })) }; }) };
   if (d.a && (inRound || d.phase === "over")) {
     const el = d.phase === "round" ? now - d.t : d.el ?? DUEL_RMS, a = d.a;
@@ -259,6 +273,7 @@ function duelView(d, id) {
     if (open) out.reveal = { code: a[0], city: a[1], st: a[2], name: a[6], got: d.order.filter(k => d.solved[k] != null).map(k => ({ name: d.players[k].name, c: d.players[k].c, pts: d.solved[k], me: k === id })).sort((x, y) => y.pts - x.pts) };
   }
   if (d.phase === "wait") out.trivia = triviaFor(d, id, me.tv);
+  out.fx = (d.fx || []).filter(x => x.to === id && d.phase === "round" && now - x.at < 6000).map(({ n, from }) => ({ n, from }));
   out.reacts = (d.rx || []).filter(x => now - x.at < 5000).map(({ n, c, e }) => ({ n, c, e }));
   if (d.phase === "over") out.board = d.board.map(({ id: k, ...row }) => ({ ...row, me: k === id }));
   return out;
@@ -288,9 +303,21 @@ const TYPES = { html: "text/html", css: "text/css", js: "text/javascript", mjs: 
 // A file that is missing on disk answers 404 instead of crashing the server.
 // Text goes out gzipped (about a third of the size) to any browser that accepts it. ponytail: compressed on every request; keep the result per file if CPU ever shows up.
 const send = (res, headers, body) => { const gz = /\bgzip\b/.test(res.req.headers["accept-encoding"] || ""); res.writeHead(200, { ...headers, vary: "accept-encoding", ...(gz && { "content-encoding": "gzip" }) }); res.end(gz ? require("zlib").gzipSync(body) : body); };
-const serve = (res, f, cache = "no-cache") => { let body; try { body = fs.readFileSync(f); } catch { res.writeHead(404, { "content-type": "text/plain" }); return res.end("Not found"); } const type = TYPES[f.split(".").pop()] || "application/octet-stream", headers = { "content-type": type, "cache-control": cache }; if (/^text|svg|json/.test(type)) return send(res, headers, body); res.writeHead(200, headers); res.end(body); };
+const PACKED = new Map(); // compressed copies, redone only when the file changes (the game's own files, about 5 MB in all)
+function packed(f, br) {
+  const k = (br ? "br " : "gz ") + f, at = fs.statSync(f).mtimeMs; let e = PACKED.get(k);
+  if (!e || e.at !== at) { const zlib = require("zlib"), raw = fs.readFileSync(f); if (PACKED.size > 200) PACKED.clear(); PACKED.set(k, e = { at, body: br ? zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } }) : zlib.gzipSync(raw) }); }
+  return e.body;
+}
+// Text and the .wav sounds (which shrink by about half, with nothing lost) go out compressed; mp3, ogg and pictures are compressed already.
+const serve = (res, f, cache = "no-cache") => {
+  const type = TYPES[f.split(".").pop()] || "application/octet-stream", headers = { "content-type": type, "cache-control": cache }, accepts = res.req.headers["accept-encoding"] || "";
+  const enc = !/^text|svg|json|wav|manifest/.test(type) ? "" : /\bbr\b/.test(accepts) ? "br" : /\bgzip\b/.test(accepts) ? "gzip" : "";
+  let body; try { body = enc ? packed(f, enc === "br") : fs.readFileSync(f); } catch { res.writeHead(404, { "content-type": "text/plain" }); return res.end("Not found"); }
+  res.writeHead(200, { ...headers, vary: "accept-encoding", ...(enc && { "content-encoding": enc }) }); res.end(body);
+};
 // Every 30 seconds: duels tidy themselves; empty ones, and ones nobody has done anything in for 15 minutes, are deleted.
-setInterval(() => { const now = Date.now(); for (const [k, d] of duels) { duelTick(d); if (!d.order.length || now - d.act > DUEL_IDLE) duels.delete(k); } }, 30000).unref();
+setInterval(() => { const now = Date.now(); for (const [k, d] of duels) { duelTick(d); if (!d.order.length || now - d.act > DUEL_IDLE || now - d.closed > 30000) duels.delete(k); } }, 30000).unref();
 // An unexpected throw in a handler (sync, in a promise, or in a request-body callback) answers 500 instead of leaving the request hanging; it is still logged.
 const fail = (res, e) => { console.error("request failed:", e); try { if (!res.headersSent) { res.writeHead(500, { "content-type": "application/json", "cache-control": "no-store" }); res.end('{"error":"server error"}'); } else res.end(); } catch {} };
 const safe = (res, fn) => async (...a) => { try { await fn(...a); } catch (e) { fail(res, e); } };
@@ -304,7 +331,8 @@ function handle(req, res) {
   res.setHeader("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"); res.setHeader("cross-origin-opener-policy", "same-origin"); res.setHeader("x-frame-options", "DENY");
   if (req.headers["x-forwarded-proto"] === "https") res.setHeader("strict-transport-security", "max-age=15552000"); // only when it arrived over https (through the tunnel)
   let u; try { u = new URL(req.url, "http://x"); } catch { res.writeHead(400); return res.end(); } // a malformed address (e.g. "//") must not throw
-  if (limited(req, "all", 900)) { res.writeHead(429, { "content-type": "application/json", "cache-control": "no-store", "retry-after": "30" }); return res.end('{"error":"Slow down a little."}'); } // one address: 900 requests a minute in all, so no route can be used to hammer the server
+  const tooMany = () => { res.writeHead(429, { "content-type": "application/json", "cache-control": "no-store", "retry-after": "30" }); res.end('{"error":"Slow down a little."}'); };
+  if (!(req.method === "POST" && u.pathname === "/api/duel") && limited(req, "all", 900)) return tooMany(); // one address: 900 requests a minute in all, so no route can be used to hammer the server (duel requests are counted below, once we know who sent them)
   // A browser tells us when a request comes from another website. Nothing here is meant to be called that way, so a cross-site POST (a form or fetch on someone else's page) is refused.
   if (req.method === "POST" && req.headers["sec-fetch-site"] === "cross-site") { res.writeHead(403, { "content-type": "application/json", "cache-control": "no-store" }); return res.end('{"error":"forbidden"}'); }
   const mode = u.searchParams.get("mode"), json = (o, s = 200) => (res.writeHead(s, { "content-type": "application/json", "cache-control": "no-store" }), res.end(JSON.stringify(o)));
@@ -395,11 +423,14 @@ function handle(req, res) {
     if (!validDay(d)) return json({ error: "day out of range" }, 400);
     ensure(day()); return json({ day: d, airports: setFor(d, mode) });
   }
-  if (req.method === "POST" && u.pathname === "/api/duel") { // action: create {name} | join {code, name} | sync {code} | start {code} (host) | guess {code, g} | react {code, e: [..]} | trivia {q, choice} | again {tv, value} | leave {code}
-    if (limited(req, "duel", 800)) return json({ error: "Slow down a little." }, 429); // a duel page checks in about once a second; 5 players behind one home router are ~430 a minute
+  if (req.method === "POST" && u.pathname === "/api/duel") { // action: create {name} | join {code, name} | sync {code} | start {code} (host) | guess {code, g} | react {code, e: [..]} | trivia {q, choice} | again {tv, value} | leave {code} | bye {code} (the page is closing) | sabotage {to}
     let b = ""; req.on("data", c => (b += c, b.length > 1e3 && req.destroy()));
     return req.on("end", safe(res, () => {
       let p; try { p = JSON.parse(b); } catch { return json({ error: "bad json" }, 400); }
+      const seat = p && typeof p === "object" && validId(p.id) ? String(p.code || "").toUpperCase().slice(0, 4) : "";
+      // A seated player is limited by seat (a page sends about 90 a minute, plus reactions), so a school or office sharing one address can run several games.
+      // Everyone else (creating, joining, guessing codes, junk) is limited by address.
+      if (seat && duels.get(seat)?.players[p.id] ? limited({ socket: { remoteAddress: "seat " + seat + " " + p.id }, headers: {} }, "seat", 300) : limited(req, "duel", 800)) return tooMany();
       if (!p || typeof p !== "object" || !validId(p.id)) return json({ error: "bad request" }, 400);
       const now = Date.now(), name = cleanName(p.name), id = p.id; let d, code = String(p.code || "").toUpperCase().slice(0, 4);
       if (p.action === "create") {
@@ -409,9 +440,12 @@ function handle(req, res) {
         code = roomCode(); duels.set(code, d = { code, at: now, act: now, players: Object.create(null), order: [], host: id, phase: "wait", t: now, n: 0, a: null, g: [], solved: Object.create(null), used: new Set(), trivia: newTrivia() });
       } else if (!(d = duels.get(code))) return json({ error: "That duel is over." }, 404);
       duelTick(d);
+      const closed = () => json({ error: "The host left, so the duel closed." }, 404); // kept a little while so everyone is told why
+      if (d.closed && p.action !== "leave") return closed();
+      if (p.action === "bye") { if (id in d.players) d.players[id].bye = now; return json({ ok: true }); }
       if (p.action === "leave") {
-        if (id in d.players) { d.act = now; delete d.players[id]; d.order = d.order.filter(k => k !== id); if (d.host === id) d.host = d.order[0]; }
-        if (!d.order.length) duels.delete(code); else duelTick(d);
+        if (id === d.host) d.closed ||= now; // the host leaving closes the lobby
+        else if (id in d.players) { d.act = now; delete d.players[id]; d.order = d.order.filter(k => k !== id); duelTick(d); }
         return json({ left: true });
       }
       let me = d.players[id];
@@ -422,15 +456,17 @@ function handle(req, res) {
         if (d.phase !== "wait" && d.phase !== "over") return json({ error: "That duel already started." }, 409);
         me = d.players[id] = { name, c: [0, 1, 2, 3, 4].find(n => !d.order.some(k => d.players[k].c === n)) ?? 0, total: 0, per: [], last: 0, seen: now }; d.order.push(id); d.act = now;
       }
-      me.seen = now; me.gone = false; me.tv = typeof p.tv === "string" ? p.tv.slice(0, 16) : ""; // the trivia set this page already has
+      me.seen = now; me.gone = false; me.bye = 0; me.tv = typeof p.tv === "string" ? p.tv.slice(0, 16) : ""; // the trivia set this page already has
       if (typeof p.tvOk === "boolean") me.tvOk = p.tvOk;
       if (d.phase === "wait") triviaAct(d, p, now);
+      if (p.action === "sabotage") { const err = sabAct(d, id, p, now); if (err) return json({ error: err, view: duelView(d, id) }, 409); }
       if (p.action === "start") { // the host starts a game (also a new one after the last ended): everyone's points go back to 0
         if (d.host !== id) return json({ error: "Only the host can start." }, 403);
         if (d.phase !== "wait" && d.phase !== "over") return json({ error: "Already playing." }, 409);
         for (const k of d.order.slice()) if (d.players[k].gone) { delete d.players[k]; d.order = d.order.filter(x => x !== k); }
         if (d.order.length < 2) return json({ error: "You need at least 2 players.", view: duelView(d, id) }, 409);
         for (const k of d.order) Object.assign(d.players[k], { total: 0, per: [], last: 0 });
+        d.hit = null; // hits are kept by round number, which starts over
         Object.assign(d, { phase: "cd", t: now, n: 0, a: null, g: [], solved: Object.create(null), act: now });
       }
       if (p.action === "react") { // quick emoji over your icon on everyone's screen, as many as you like: a page sends its taps in batches, one of DUEL_REACTS each
@@ -443,7 +479,7 @@ function handle(req, res) {
         if (d.phase !== "round") return json({ error: "Not right now.", view: duelView(d, id) }, 409);
         if (d.solved[id] != null) return json({ error: "You already got this one.", view: duelView(d, id) }, 409);
         if (now - me.last < DUEL_GAP) return json({ error: "Locked", wait: me.last + DUEL_GAP - now }, 429); // checked first, so a quick second try always shows the lock
-        let g = String(p.g || "").trim().toUpperCase().slice(0, 4); if (g.length === 3) g = "K" + g;
+        let g = String(p.g || "").trim().toUpperCase(); if (g.length === 3) g = "K" + g;
         if (!/^K[A-Z]{3}$/.test(g)) return json({ error: "Type an airport code, like KLAX or LAX." }, 400);
         if (!ALL.has(g)) return json({ error: g + " isn't an airport we know." }, 400); // not counted, not shown, no wait
         if (d.g.some(x => x.who === id && x.code === g)) return json({ error: "You already tried " + g + "." }, 400);

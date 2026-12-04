@@ -5,7 +5,7 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#0d1014">
 <link rel="stylesheet" href="/style.css">
-<div id="phone"><h2>ICAOdle isn't ready for phones yet</h2><p>We're still working on it. For now, please play on a computer.</p></div>
+<div id="phone"><h2>ICAOdle isn't ready for phones yet</h2><p>We're still working on it. For now, please play on a computer.</p><p id="phoneJoin" hidden>You were invited to a duel. On a computer, open ICAOdle and enter code <b></b></p></div>
 <main>
 <h1 class="top">
   <!-- Logo: four split-flap tiles spelling ICAO + "dle". Link to "/" = back to the menu (progress is saved in localStorage). -->
@@ -118,6 +118,7 @@
 <div id="duel" hidden>
   <div id="duTop"><button id="duBack" type="button">Main Menu</button><span id="duRound"></span><span id="duTime"></span></div>
   <div id="duClock" aria-hidden="true"><i></i></div>
+  <div id="duNet" role="status" hidden>Connection lost. Reconnecting…</div>
   <div id="duBoard">
     <div class="duSide" id="duMe"><div class="duIcon" aria-hidden="true"></div><div class="duName"></div><div class="duPts"></div><div id="duReact" role="group" aria-label="Send a reaction"></div><ol class="duGs" aria-label="Your guesses"></ol></div>
     <div id="duMid">
@@ -137,7 +138,8 @@
 </div>
 <dialog id="duBoardDlg" aria-labelledby="duBoardTitle">
   <p><b id="duBoardTitle">Final standings</b></p>
-  <ol id="duRanks"></ol>
+  <ol id="duPod" aria-label="Top three"></ol>
+  <ol id="duRanks" start="4"></ol>
   <div id="duBoardBtns"><button id="duAgain" type="button">Play again</button><button id="duMenu" type="button" class="ghost">Main Menu</button></div>
 </dialog>
 <div id="game" hidden>
@@ -153,7 +155,7 @@
   <div id="choices" hidden tabindex="-1" role="group" aria-label="Final guess: pick the airport code"></div>
   <div id="msg"></div>
 </div>
-<details id="dev" hidden><summary>Dev</summary><button id="devOne" type="button">Dev: complete this round</button> <button id="devAll" type="button">Dev: complete all</button> <button id="devWin" type="button">Dev: pick trivia winner</button> <button id="reset">Dev: reset all stats</button> <button id="devClues" type="button">Dev: guesses &amp; clues strip</button><small id="devAnswers"></small></details>
+<details id="dev" hidden><summary>Dev</summary><button id="devOne" type="button">Dev: complete this round</button> <button id="devAll" type="button">Dev: complete all</button> <button id="devWin" type="button">Dev: pick trivia winner</button> <button id="devCloud" type="button">Dev: ☁️ Cloud cover me</button> <button id="reset">Dev: reset all stats</button> <button id="devClues" type="button">Dev: guesses &amp; clues strip</button><small id="devAnswers"></small></details>
 </main>
 <footer><div id="soundctl"><button id="gear" class="ghost" aria-label="Settings" aria-expanded="false" title="Settings">⚙</button><div id="settings"><button id="fx" class="ghost" title="Turn particles (confetti and the menu planes) on or off"></button><button id="mute" class="ghost" title="Turn sounds on or off"></button><input id="vol" type="range" min="0" max="1" step="0.05" value="0.2" aria-label="Volume"></div></div><span id="ver" title="Game version">v__VERSION__</span><div id="fbInline" hidden><b id="fbTitle">How was this game?</b><span id="fbRate"><button class="ghost" data-r="fun">Fun</button><button class="ghost" data-r="meh">Meh</button><button class="ghost" data-r="hard">Too hard</button></span><span id="fbWhy" hidden><span id="fbAir"></span><button id="fbSend">Send</button></span></div><div id="timer"></div></footer>
 <script>
@@ -220,7 +222,7 @@ const dateTag=()=>!PRACTICE&&DAY&&DAY!==TODAY?" · "+dayText(DAY,true):""; // e.
 const menuUrl=()=>DAY&&!PRACTICE&&DAY!==TODAY?"/?day="+DAY:"/"; // finishing or leaving an earlier-day game returns to that day on the menu
 // Our own Okay / Cancel popup (instead of the browser's): ask("text") resolves true for Okay, false for Cancel.
 function ask(msg,ok="Okay",title="Are you sure?",single=false){return new Promise(res=>{const d=$("askDlg"),done=v=>{d.close();res(v)};$("askNo").hidden=single;$("askMsg").textContent=msg;$("askOk").textContent=ok;$("askTitle").textContent=title;$("askOk").onclick=()=>done(true);$("askNo").onclick=()=>done(false);d.oncancel=e=>{e.preventDefault();done(false)};d.showModal()})}
-document.querySelector("h1.top a").onclick=e=>{if(!$("game").hidden){e.preventDefault();$("menuBack").click()}}; /* the logo is the way home; mid-game it asks first */
+document.querySelector("h1.top a").onclick=e=>{if(DUEL){e.preventDefault();duLeave()}else if(!$("game").hidden){e.preventDefault();$("menuBack").click()}}; /* the logo is the way home; mid-game it asks first */
 $("menuBack").onclick=async()=>{if(PRACTICE&&S&&S.i<PER&&!await ask(REDO?"Leave this round? A repeat of the daily isn't saved.":"Leave this practice game? Practice games aren't saved.","Main Menu","Possible Pilot Deviation"))return;location.href=menuUrl()};
 // Settings: the gear fades the sound and particle controls in above it; a click elsewhere or Escape tucks them away again.
 const setOpen=on=>{$("soundctl").classList.toggle("open",on);$("gear").setAttribute("aria-expanded",String(on))};
@@ -363,7 +365,7 @@ function loadMaps(){return MAPSP||=fetch("/api/config").then(r=>r.json()).then((
   const s=document.createElement("script");s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}`;s.onload=ok;s.onerror=bad;document.head.append(s)})).catch(e=>{MAPSP=null;throw e})} // a failed load is not remembered, so a later try can succeed
 let FMT="map",ST="",PRACTICE=false,REDO=false; // REDO: the daily airports again, in a new random order, saved nowhere and counted nowhere
 // Menu options persist (localStorage) so "Change state" returns to the same selection; ?go=&fmt=&st= auto-starts (used by Play again).
-fetch("/api/states").then(r=>r.json()).then(list=>{
+fetch("/api/states").then(r=>r.json()).catch(()=>[]).then(list=>{list=Array.isArray(list)?list:[];
   $("st").innerHTML+=list.map(x=>`<option>${esc(x)}</option>`).join("");
   const p=new URLSearchParams(location.search);let o={};try{o=JSON.parse(localStorage.icaoOpts)}catch{}
   $("fmt").value=p.get("fmt")||o.fmt||"map";$("st").value=p.get("st")??o.st??"";
@@ -373,7 +375,8 @@ fetch("/api/states").then(r=>r.json()).then(list=>{
   if(goOk){if(p.get("re")&&reOk)PICK=+p.get("re");start(!stOk&&p.get("go")!="all"?"easy":p.get("go"),fmtOk,stOk,undefined,!!p.get("re")&&reOk)} // a daily link is always the one daily now
   if(p.get("near"))$("nearGo").click();
   if(p.get("list")&&Array.isArray(LISTSAVED.codes)&&LISTSAVED.codes.length)playList(LISTSAVED.codes.filter(CODE_OK),LISTSAVED.fmt=="city"?"city":"map",()=>{}); // Play again from a Custom List game
-  if(p.get("join")){setCode(p.get("join"));try{$("vsName").value=localStorage.vsName||""}catch{}
+  if(p.get("join")&&getComputedStyle($("phone")).display!="none"){setCode(p.get("join"));if(getCode().length==4){$("phoneJoin").hidden=false;$("phoneJoin").querySelector("b").textContent=getCode()}}
+  else if(p.get("join")){setCode(p.get("join"));try{$("vsName").value=localStorage.vsName||""}catch{}
     resumeSeat(getCode()).catch(()=>null).then(seat=>{
       if(seat&&seat.name)$("vsName").value=seat.name;
       if(seat&&$("vsName").value)duelGo({action:"join",code:getCode()}); // coming back to your seat: straight back in
@@ -441,17 +444,20 @@ $("nearGo").onclick=async()=>{const zip=$("zip").value.trim(),miles=$("miles").v
 $("zip").oninput=()=>{$("zip").value=$("zip").value.replace(/[^0-9]/g,"");$("nearErr").textContent="";clearTimeout(nearT);nearT=setTimeout(nearLoad,300)};
 $("zip").onkeydown=e=>{if(e.key=="Enter")$("nearGo").click()};
 // Duels: create or join by 4-letter code. The server owns the game; this page polls it.
-const VS=$("vs"),vsErr=m=>$("vsErr").textContent=$("askErr").textContent=m,vsId=()=>{try{return sessionStorage.vsid||=crypto.randomUUID()}catch{return "x"+Math.random()}}; // per tab, so two tabs on one computer are two players
+const newId=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""); // not randomUUID: that only exists on https and localhost, and the game is also played over plain http
+let VSID="";const VS=$("vs"),vsErr=m=>$("vsErr").textContent=$("askErr").textContent=m,vsId=()=>{try{return sessionStorage.vsid||=newId()}catch{return VSID||=newId()}}; // per tab, so two tabs on one computer are two players
 const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 let TV=null,TVD=null,tvIdx=0,tvId="",tvSig="";
-const FAKE=["Maverick","Goose","Iceman","Viper","Jester","Sully","Amelia","Orville","Wilbur","Pilot Pete","Captain Sky","Cloud Nine","Tailwind","Cessna Sue","Mile High Mo","Runway Ray"]; // a starting name so nobody has to type one
+const FAKE=["Maverick","Goose","Iceman","Viper","Jester","Sully","Amelia","Orville","Wilbur","PilotPete","CaptainSky","CloudNine","Tailwind","CessnaSue","MileHighMo","RunwayRay"]; // a starting name so nobody has to type one
 const fakeName=()=>FAKE[Math.floor(Math.random()*FAKE.length)];
+const nameOk=t=>t.normalize("NFC").replace(/[^\p{L}\p{N}]/gu,""); // names are letters and numbers only (the server holds to it too)
+for(const id of ["vsName","askName"])$(id).oninput=e=>{const t=e.target,v=nameOk(t.value);if(!e.isComposing&&v!=t.value)t.value=v};
 $("vsCancel").onclick=()=>{snd("back");VS.close()};
 let VSBUSY=false; // a double click must not create two duels
 $("vsCreate").onclick=()=>duelGo({action:"create"});
 $("duelBtn").onclick=()=>{let n;do n=fakeName();while(n==$("vsName").value);$("vsName").value=n; /* a new random name each time (never the one just shown); type over it to use your own */ snd("open");vsErr("");VS.showModal();$("vsName").select()};
 $("vsJoin").onclick=()=>{if(getCode().length!=4)return $("joinErr").textContent="Enter the 4-letter code.";openAsk()};
-function openAsk(){let n="";try{n=localStorage.vsName||""}catch{}$("askName").value=n||fakeName();$("askCode").textContent=getCode();vsErr("");$("ask").showModal();$("askName").select()}
+function openAsk(){let n="";try{n=localStorage.vsName||""}catch{}$("askName").value=nameOk(n)||fakeName();$("askCode").textContent=getCode();vsErr("");$("ask").showModal();$("askName").select()}
 // The duel code field on the menu: letters only, uppercase. Join asks for a name in the small popup, then joins.
 const getCode=()=>$("vsCode").value.trim().toUpperCase(),setCode=t=>$("vsCode").value=String(t).replace(/[^a-z]/gi,"").toUpperCase().slice(0,4);
 $("vsCode").oninput=()=>{setCode($("vsCode").value);$("joinErr").textContent=""};
@@ -478,15 +484,15 @@ $("askCancel").onclick=()=>{$("ask").close();history.replaceState(null,"","/")};
 $("askName").onkeydown=e=>{if(e.key=="Enter")$("askJoin").click()};
 $("vsName").onkeydown=e=>{if(e.key=="Enter")$("vsCreate").click()};
 // ==== Duel, up to 5 players (the rules and abuse guards are described in server.js). The server checks every guess; this page shows what it says. ====
-let DUEL=null,DUD=null,DMAP=null,DUT=0,DUEND=0,DUC="",DUK="",DUSEEN={n:-1,mine:0,g:{},solved:{},state:false,name:false},DUSAYT=0,COOLEND=0,DURAF=0,DUSEC=-1,DULN=-1,DUBOARD="",DUHINT="";
-const duPost=o=>fetch("/api/duel",{method:"POST",body:JSON.stringify({id:vsId(),code:DUEL&&DUEL.code,tv:TV&&TV.id,tvOk:PCQ.matches,...o})}).then(async r=>{const d=await r.json();if(!r.ok){d.status=r.status;throw d}return d});
+let DUEL=null,DUD=null,DMAP=null,DUT=0,DUEND=0,DUC="",DUK="",DUSEEN={n:-1,mine:0,g:{},solved:{},state:false,name:false},DUSAYT=0,COOLEND=0,DURAF=0,DUSEC=-1,DULN=-1,DUBOARD="",DUHINT="",DUSENT=0,DUGOT=0;
+const duPost=o=>{const seq=++DUSENT;return fetch("/api/duel",{method:"POST",signal:AbortSignal.timeout(8000),body:JSON.stringify({id:vsId(),code:DUEL&&DUEL.code,tv:TV&&TV.id,tvOk:PCQ.matches,...o})}).then(async r=>{const d=await r.json();(d.view||d).seq=seq;if(!r.ok){d.status=r.status;throw d}return d})};
 async function duelGo(o){const name=$("vsName").value.trim();if(!name)return vsErr("Enter your name.");if(VSBUSY)return;
   try{localStorage.vsName=name}catch{}
   vsErr("Working…");VSBUSY=true;
   try{const d=await duPost({...o,name,code:o.code||null});VS.close();$("ask").close();enterDuel(d)}
   catch(e){if(e&&e.status==404)history.replaceState(null,"","/");const m=(e&&e.error)||"Couldn't reach the server. Try again.";vsErr(m);if(!VS.open&&!$("ask").open)ask(m,"Okay","Couldn't join",true)}
   VSBUSY=false}
-function enterDuel(d){DUEL={code:d.code};holdSeat(vsId()); // the seat lets a reload come straight back in (the address is the invite link)
+function enterDuel(d){DUEL={code:d.code};SABSEEN=-1;holdSeat(vsId()); // the seat lets a reload come straight back in (the address is the invite link)
   try{const all=seats();all[vsId()]={code:d.code,name:d.me.name,at:Date.now()};localStorage.icaoSeats=JSON.stringify(all)}catch{}
   history.replaceState(null,"","/?join="+encodeURIComponent(d.code));
   $("custom").close();$("menu").hidden=true;$("duel").hidden=false;sky.stop();snd("open");
@@ -494,8 +500,10 @@ function enterDuel(d){DUEL={code:d.code};holdSeat(vsId()); // the seat lets a re
   duShow(d);duLoop();duTick()}
 // Checks in about once a second during a round (so everyone's guesses show up quickly), a little slower otherwise.
 function duLoop(){clearTimeout(DUT);if(!DUEL)return;DUT=setTimeout(async()=>{await duPoll();duLoop()},DUD&&DUD.phase=="round"?700:1200)}
-async function duPoll(){if(!DUEL)return;try{duShow(await duPost({action:"sync"}))}catch(e){if(e&&(e.status==404||e.status==410))duGone(e.error)}}
-function duGone(m){DUEL=null;seatDrop();history.replaceState(null,"","/");$("duBoardDlg").open&&$("duBoardDlg").close();$("tmoTitle").textContent="Duel over";$("tmoText").textContent=m||"That duel is over.";$("tmo").showModal()}
+async function duPoll(){if(!DUEL)return;try{const d=await duPost({action:"sync"});duNet(true);if(DUEL)duShow(d)}catch(e){if(e&&(e.status==404||e.status==410))duGone(e.error);else duNet(false)}}
+// "Connection lost" stays up for as long as check-ins fail, so a frozen screen is never a mystery.
+const duNet=ok=>{$("duNet").hidden=ok};
+function duGone(m){DUEL=null;SABEND?.();seatDrop();history.replaceState(null,"","/");$("duBoardDlg").open&&$("duBoardDlg").close();$("tmoTitle").textContent="Duel over";$("tmoText").textContent=m||"That duel is over.";$("tmo").showModal()}
 const duSay=m=>{$("duMsg").textContent=m;clearTimeout(DUSAYT);DUSAYT=setTimeout(()=>$("duMsg").textContent="",2600)};
 // Every frame: the clock bar, the time and what the airport is worth, the countdown, the lock on the Submit button, and the locator zoom.
 function duTick(){cancelAnimationFrame(DURAF);if(!DUEL)return;const d=DUD,now=performance.now(),left=Math.max(0,DUEND-now);
@@ -620,16 +628,17 @@ function duPops(d){const list=d.reacts||[],top=Math.max(0,...list.map(r=>r.n));i
   DURX=Math.max(DURX,top)}
 // Shakes the answer box and shows how long the lock has left (a second try within 3 s of a guess).
 function duLocked(ms){COOLEND=Math.max(COOLEND,performance.now()+ms);const f=$("duF");f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake");duSay(`Locked: you can guess again in ${(ms/1000).toFixed(1)}s`);snd("wrong");duPaint(DUD,performance.now())}
-function duShow(d){const prev=DUD;DUD=d;DUEND=performance.now()+(d.left||0);const r=d.round,me=d.me,meP=d.players.find(p=>p.me)||{},others=d.players.filter(p=>!p.me),same=!!r&&DUSEEN.n==d.n,live=d.phase=="round";
+function duShow(d){if(d.seq<DUGOT)return;DUGOT=d.seq||DUGOT; /* an older reply arriving late */ $("duel").dataset.phase=d.phase;const prev=DUD;DUD=d;DUEND=performance.now()+(d.left||0);const r=d.round,me=d.me,meP=d.players.find(p=>p.me)||{},others=d.players.filter(p=>!p.me),same=!!r&&DUSEEN.n==d.n,live=d.phase=="round";
   // you, on the left
   const mel=$("duMe"),mine=meP.guesses||[];mel.className="duSide pc"+me.c;mel.querySelector(".duIcon").textContent=initial(me);mel.querySelector(".duName").textContent=me.name+(d.host?" · host":"");
   mel.querySelector(".duPts").textContent=me.total+" pts";
   mel.querySelector(".duGs").innerHTML=mine.map((g,i)=>`<li class="${g.ok?"ok":""}${same&&mine.length>DUSEEN.mine&&i==mine.length-1?" new":""}">${duMine(g)}</li>`).reverse().join("");
   // everyone else, down the right: their points, whether they've got it (never what they typed for it), and their misses this round
   const fresh={},got={};
-  $("duOpps").innerHTML=others.length?others.map(p=>{const n=(p.guesses||[]).length,isNew=same&&n>(DUSEEN.g[p.c]||0),nowGot=same&&p.solved!=null&&!DUSEEN.solved[p.c];if(isNew)fresh[p.c]=1;if(nowGot)got[p.c]=1;
+  const cards=others.length?others.map(p=>{const n=(p.guesses||[]).length,isNew=same&&n>(DUSEEN.g[p.c]||0),nowGot=same&&p.solved!=null&&!DUSEEN.solved[p.c];if(isNew)fresh[p.c]=1;if(nowGot)got[p.c]=1;
     return `<div class="duOpp pc${p.c}${p.online?"":" off"}${p.solved!=null?" solved":""}">${duIcon(p)}<div class="duOppInfo"><div class="duName">${esc(p.name)}${p.host?" <small>host</small>":""}</div><div class="duPts">${p.total} pts${p.solved!=null?` <b class="duOk">✓ +${p.solved}</b>`:p.gone?" · left":""}</div>
-      <ol class="duGs">${(p.guesses||[]).slice(-3).map((g,i,a)=>`<li class="${isNew&&i==a.length-1?"new":""}">${duTheirs(g)}</li>`).reverse().join("")}</ol></div></div>`}).join(""):`<p class="duNone">${d.phase=="wait"?"Nobody else yet":"No one else"}</p>`;
+      <ol class="duGs">${(p.guesses||[]).slice(-3).map((g,i,a)=>`<li class="${isNew&&i==a.length-1?"new":""}">${duTheirs(g)}</li>`).reverse().join("")}</ol>${d.me.sab&&live&&!p.gone&&!p.hit&&p.solved==null?`<button type="button" class="sabBtn" data-to="${p.c}" aria-label="Sabotage ${esc(p.name)}">⚡ Sabotage</button>`:""}</div></div>`}).join(""):`<p class="duNone">${d.phase=="wait"?"Nobody else yet":"No one else"}</p>`;
+  if($("duOpps").dataset.h!=cards){$("duOpps").dataset.h=cards;$("duOpps").innerHTML=cards}
   for(const c in fresh){SND&&SND.lobby("opp");const ic=$("duOpps").querySelector(`.pc${c} .duIcon`);ic&&ic.classList.add("ping")} // someone guessed: a sound, and their icon pulses
   for(const c in got){SND&&SND.lobby("ready");const ic=$("duOpps").querySelector(`.pc${c} .duIcon`);ic&&ic.classList.add("ping")} // someone got it
   if(same&&((r.state&&!DUSEEN.state)||(r.city&&!DUSEEN.city)||(r.name&&!DUSEEN.name))&&live)snd("minute"); // a ding when the state, the city, then the name is revealed
@@ -639,6 +648,7 @@ function duShow(d){const prev=DUD;DUD=d;DUEND=performance.now()+(d.left||0);cons
   // the waiting room: the code to share and, for the host, Start (2 or more)
   $("duWait").hidden=d.phase!="wait";$("duCode").textContent=d.code;$("duMap").style.visibility=r&&d.phase!="wait"?"":"hidden";
   $("duWaitTxt").textContent=d.host?(d.players.length<2?"Share the code. You need at least 2 players.":`${d.players.length} players in. Start when everyone's here.`):"Waiting for the host to start";
+  if(d.me.sab&&d.phase=="wait")$("duWaitTxt").textContent+=" 🎁 You won a sabotage: send it from a player's card during a round.";
   $("duStart").hidden=!d.host;$("duStart").disabled=d.players.length<2;
   // the answer box, or "you got it" once you have
   const done=live&&me.solved!=null;$("duF").hidden=!live||done;$("duDone").hidden=!done;$("duHint").hidden=!live||done;
@@ -657,16 +667,20 @@ function duShow(d){const prev=DUD;DUD=d;DUEND=performance.now()+(d.left||0);cons
   const key=d.phase=="over"&&d.board?d.board.map(p=>p.name+p.total).join():"";
   if(d.phase=="over"&&d.board&&key!=DUBOARD){DUBOARD=key;duShowBoard(d,prev&&prev.phase!="over")}
   if(d.phase!="over"&&$("duBoardDlg").open){$("duBoardDlg").close();DUBOARD=""}
-  if(d.phase=="over")$("duAgain").textContent=d.host?"Play again":"Waiting for the host…",$("duAgain").disabled=!d.host;
+  if(d.phase=="over"){const alone=d.players.filter(p=>!p.gone).length<2;$("duAgain").textContent=alone?"Waiting for players · code "+d.code:d.host?"Play again":"Waiting for the host…";$("duAgain").disabled=alone||!d.host}
   if(prev&&prev.phase!=d.phase){ // the sounds of the game
     if(d.phase=="round"){snd("go");$("duG").focus({preventScroll:true})}
     if(d.phase=="pause"&&rv&&!rv.got.some(g=>g.me))snd("lost");
     if(d.phase=="cd"&&(prev.phase=="wait"||prev.phase=="over"))SND&&SND.lobby("join")}
   // trivia, under the empty map while the duel waits
   takeTrivia(d.trivia);renderTrivia();tvBurst(d.trivia);
+  duSab(d);
   duPops(d);duMap(d)}
 function duShowBoard(d,fresh){const b=d.board,top=b[0]?b[0].total:0;
-  $("duRanks").innerHTML=b.map((p,i)=>`<li class="pc${p.c}${p.me?" me":""}${p.total==top&&top>0?" win":""}"><span class="duRank">${i+1}</span>${duIcon(p)}<span class="duRName">${esc(p.name)}${p.me?" <small>you</small>":""}${p.gone?" <small>left</small>":""}</span><span class="duRPer">${p.per.map(v=>`<i>${v}</i>`).join("")}</span><b class="duRTot">${p.total}</b></li>`).join("");
+  // the top three stand on a podium (listed in finishing order; the style puts second, first, third from the left), everyone else in rows underneath
+  const cls=(p,i)=>`pc${p.c}${p.me?" me":""}${p.total==top&&top>0?" win":""}`,name=p=>`<span class="duRName">${esc(p.name)}${p.me?" <small>you</small>":""}${p.gone?" <small>left</small>":""}</span>`;
+  $("duPod").innerHTML=b.slice(0,3).map((p,i)=>`<li class="${cls(p,i)}"><div class="duPodWho">${duIcon(p)}${name(p)}<b class="duRTot">${p.total}</b></div><div class="duStep">${i+1}</div></li>`).join("");
+  $("duRanks").innerHTML=b.slice(3).map((p,i)=>`<li class="${cls(p,i)}"><span class="duRank">${i+4}</span>${duIcon(p)}${name(p)}<span class="duRPer">${p.per.map(v=>`<i>${v}</i>`).join("")}</span><b class="duRTot">${p.total}</b></li>`).join("");
   $("duBoardTitle").textContent=b[0]&&b[0].me&&top>0?"You win!":b[0]&&top>0?`${b[0].name} wins!`:"Final standings";
   if(!$("duBoardDlg").open)$("duBoardDlg").showModal();
   if(fresh){const won=b[0]&&b[0].me&&top>0;won?(snd("streak5"),confetti(3,4)):snd("triviaLoser")}}
@@ -675,21 +689,42 @@ $("duF").onsubmit=async e=>{e.preventDefault();if(!DUD||DUD.phase!="round")retur
   let g=$("duG").value.trim().toUpperCase();if(!g)return;if(g.length==3)g="K"+g;
   if(!/^K[A-Z]{3}$/.test(g))return duSay("Type an airport code, like KLAX or LAX.");
   $("duG").value="";
-  try{const d=await duPost({action:"guess",g}),mineNow=(d.players.find(p=>p.me)||{}).guesses||[],last=mineNow.slice(-1)[0];if(last&&last.code==g)snd(last.ok?"streak1":"wrong");if(last&&last.ok)confetti(1,2);duShow(d)}
+  try{const d=await duPost({action:"guess",g}),mineNow=(d.players.find(p=>p.me)||{}).guesses||[],last=mineNow.slice(-1)[0];if(last&&last.code==g)snd(last.ok?"streak1":"wrong");if(last&&last.ok)confetti(1,2);duShow(d);if(last&&last.code==g&&!last.ok)duSay(`${g} is ${last.heat}: ${last.mi.toLocaleString("en-US")} mi away, look ${["north","northeast","east","southeast","south","southwest","west","northwest"][Math.round(last.deg/45)%8]}`)}
   catch(er){if(er&&er.view)duShow(er.view);if(er&&er.status==429){if(!$("duG").value)$("duG").value=g;return duLocked(er.wait||1000)}duSay((er&&er.error)||"Couldn't send that. Try again.")}
   $("duG").focus()};
 $("duG").oninput=()=>{const t=$("duG");t.value=t.value.replace(/[^a-z]/gi,"").toUpperCase()};
 $("duCopy").onclick=async()=>{const l=location.origin+"/?join="+DUEL.code;try{await navigator.clipboard.writeText(l);$("duCopy").textContent="Copied ✓";setTimeout(()=>$("duCopy").textContent="Copy invite link",1800)}catch{prompt("Copy this link:",l)}};
 const duStart=()=>duPost({action:"start"}).then(duShow).catch(e=>{if(e&&e.view)duShow(e.view);duSay((e&&e.error)||"Couldn't start.")});
 $("duStart").onclick=duStart;$("duAgain").onclick=duStart;
-// Leaving takes you out of the game (and off its leaderboard), so mid-game it asks first.
-async function duLeave(){if(DUD&&["cd","round","pause"].includes(DUD.phase)&&!await ask("You'll drop out of this game and off its leaderboard.","Leave","Leave the duel?"))return;
-  const code=DUEL&&DUEL.code;DUEL=null;seatDrop();try{await fetch("/api/duel",{method:"POST",keepalive:true,body:JSON.stringify({id:vsId(),code,action:"leave"})})}catch{}location.href="/"}
-$("duBack").onclick=duLeave;$("duMenu").onclick=()=>{$("duBoardDlg").close();duLeave()};
+// Leaving takes you out of the game (and off its leaderboard), so mid-game it asks first. The host leaving closes the lobby, so that asks whenever others are in it.
+async function duLeave(){const closes=DUD&&DUD.host&&DUD.players.length>1;if(DUD&&(closes||["cd","round","pause"].includes(DUD.phase))&&!await ask(closes?"This closes the lobby for everyone.":"You'll drop out of this game and off its leaderboard.","Leave","Leave the duel?"))return;
+  const code=DUEL&&DUEL.code;DUEL=null;SABEND?.();seatDrop();try{await fetch("/api/duel",{method:"POST",keepalive:true,body:JSON.stringify({id:vsId(),code,action:"leave"})})}catch{}location.href="/"}
+$("duBack").onclick=duLeave;
+addEventListener("pagehide",()=>{if(DUEL)navigator.sendBeacon("/api/duel",JSON.stringify({id:vsId(),code:DUEL.code,action:"bye"}))}); // closed, reloaded or navigated away: if this is the host and the page doesn't come back, the lobby closes
+$("duMenu").onclick=()=>{$("duBoardDlg").close();duLeave()};
 $("duBoardDlg").oncancel=e=>e.preventDefault(); // Escape doesn't hide the standings; the buttons do
 addEventListener("visibilitychange",()=>{if(!document.hidden&&DUEL)duPoll()});
 $("tmoClose").onclick=()=>{location.href="/"}; // Close (or Escape) returns to the main menu
 $("tmo").oncancel=()=>{location.href="/"};
+// ==== Sabotage: cloud cover, won at the waiting-room trivia and sent from a button on a rival's card during a round. ====
+let SABSEEN=-1,SABEND=null,SABLIVE=false;
+$("duOpps").onclick=e=>{const b=e.target.closest(".sabBtn");if(!b||!DUEL)return;const to=+b.dataset.to;
+  $("duOpps").querySelectorAll(".sabBtn").forEach(x=>x.remove()); // spent: the button goes at once (a refusal brings it back)
+  duPost({action:"sabotage",to}).then(d=>{duShow(d);duSay("Sabotage sent!")}).catch(er=>{$("duOpps").dataset.h="";if(er&&er.view)duShow(er.view);duSay((er&&er.error)||"Couldn't send it.")})};
+// Clouds drift over whichever airport photo is showing, thinning out toward the bottom so Google's credit stays readable.
+function sabPlay(from){SABEND?.();const calm=matchMedia("(prefers-reduced-motion: reduce)").matches,life=5000;
+  const map=$("duel").hidden?$("map"):$("duMap"),at=map.getBoundingClientRect(),sky=mk("div"),clouds=mk("div",{className:"sabClouds","aria-hidden":"true"},sky);
+  const note=mk("div",{id:"sabNote",role:"alert"},mk("b",{textContent:"☁️ Cloud cover"}),mk("span",{textContent:from+" sabotaged you. Clouds are drifting over your airport."}));
+  clouds.style.cssText=`left:${at.left+scrollX}px;top:${at.top+scrollY}px;width:${at.width}px;height:${at.height}px`; // laid exactly over the photo
+  for(let i=0;i<9;i++){const p=mk("i");p.style.cssText=`left:${i%3*34-8+Math.random()*12}%;top:${Math.floor(i/3)*31-10+Math.random()*14}%;animation-delay:${-Math.random()*2}s`;sky.append(p)}
+  document.body.append(clouds,note);
+  clouds.animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.85},{opacity:0}],{duration:life,fill:"both"});
+  if(!calm)sky.animate([{transform:"translateX(-18%)"},{transform:"translateX(18%)"}],{duration:life,fill:"both"});
+  SND&&SND.lobby("opp");
+  const timers=[setTimeout(()=>note.remove(),3500),setTimeout(()=>end(),life)],end=SABEND=()=>{SABEND=null;timers.forEach(clearTimeout);clouds.remove();note.remove()}}
+// a round ending clears whatever is on screen (but a Dev preview outside a round is left to finish)
+function duSab(d){const fx=d.fx||[];if(d.phase!="round"){if(SABLIVE)SABEND?.();SABLIVE=false;return}SABLIVE=true;
+  for(const x of fx)if(x.n>SABSEEN){SABSEEN=x.n;sabPlay(x.from)}}
 // The trivia a waiting duel sends: kept (the question text only comes once per set), and its winner celebrated.
 function takeTrivia(t){if(t){if(t.qs)TV={id:t.id,qs:t.qs};TVD=t;TVDUE=t.due!=null?Date.now()+t.due:0}else TVD=null}
 // Plane burst for the trivia winner, once per set, and only if this page saw the set undecided (so joining or reloading later doesn't replay it).
@@ -1065,7 +1100,8 @@ function guessHTML(g){
 let seenClues={i:-1,n:0}; // how many clues of this round were already showing, so only a newly unlocked one pops up
 // The guesses-and-clues strip under the map is kept for development (localhost, switched on from the Dev panel); players never get it. The City and
 // state format still has it, since there the clues are the whole game.
-function showCol(){if(FMT=="city")return true;try{return location.hostname=="localhost"&&localStorage.icaoStrip=="1"}catch{return false}}
+function showCol(){if(FMT=="city"||matchMedia("(max-width:820px)").matches)return true; // a narrow window has no room for clues on the map
+  try{return location.hostname=="localhost"&&localStorage.icaoStrip=="1"}catch{return false}}
 // The clues written on the satellite map itself: the city after the 2nd miss, the airport's name after the 3rd. The 1st is the state, lit up on a wrong
 // guess's pull-out; when it was asked for with the Clue button instead there is no pull-out, so it is named here (state).
 const clueLines=(t,f,state)=>[f==1&&state,f>1&&t[1]+", "+t[2],f>2&&t[6]].filter(Boolean);
@@ -1268,7 +1304,7 @@ function fbClose(){$("fbTitle").textContent="Thanks for the feedback!";$("fbRate
 // The score goes to the global stats once, when the game is over; the reply feeds the distribution chart.
 let SUB;
 function postScore(){
-  const score=S.scores.reduce((a,b)=>a+b,0),right=S.scores.filter(v=>v>0).length;let id;try{id=localStorage.pid=localStorage.pid||crypto.randomUUID()}catch{id=crypto.randomUUID()}
+  const score=S.scores.reduce((a,b)=>a+b,0),right=S.scores.filter(v=>v>0).length;let id;try{id=localStorage.pid=localStorage.pid||newId()}catch{id=newId()}
   return fetch("/api/score",{method:"POST",body:JSON.stringify({id,day:DAY,mode:MODE+(FMT=="city"?"-city":""),score,right})}).then(r=>r.json())}
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 // Score distribution: a histogram, one bar per possible score (0 to 20 points), bar height = number of players. Axes are titled, the y axis has numbers, and the same
@@ -1359,6 +1395,11 @@ const sky=(()=>{
     stop(){running=false;cancelAnimationFrame(raf);removeEventListener("resize",size);document.removeEventListener("click",onClick);document.removeEventListener("mousedown",onDown);cb&&cb.remove();cf&&cf.remove()},
   };
 })();
+// Dev board (this computer only): cloud cover on yourself. With no photo on screen, a practice game opens first.
+$("devCloud").onclick=async()=>{const duel=!$("duel").hidden;
+  if(duel&&getComputedStyle($("duMap")).visibility=="hidden")return duSay("Start a round first, or try it from the main menu.");
+  if(!duel&&$("game").hidden){await start("easy","map","ALL");if($("game").hidden)return;await new Promise(r=>setTimeout(r,1500))}
+  $(duel?"duMap":"map").scrollIntoView({block:"center"});sabPlay("Dev")};
 sky.start();
 $("again").onclick=()=>location.href=menuUrl(); // (was an inline onclick="" attribute; the page's Content-Security-Policy does not allow those)
 </script>

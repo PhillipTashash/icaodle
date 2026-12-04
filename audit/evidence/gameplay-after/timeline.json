@@ -1,0 +1,154 @@
+{
+ "browser": "Edg/158.0.4370.45",
+ "app": "repository",
+ "timing": {
+  "createLobbyMs": 687,
+  "joinMs": 571,
+  "startToRoundMs": 3924,
+  "createToPlayMs": 8493,
+  "guessEchoOwnMs": 98,
+  "guessSeenByOpponentMs": 751,
+  "gameMs": 170300,
+  "rematchMs": 1108
+ },
+ "interactions": {
+  "host": 15,
+  "guest": 17
+ },
+ "errors": {
+  "host": [],
+  "guest": [],
+  "stranger": [],
+  "phone": [],
+  "narrow": []
+ },
+ "serverErrors": [],
+ "timeline": [
+  {
+   "file": "01-host-landing.jpg",
+   "at": 4.2,
+   "player": "host",
+   "note": "Main menu"
+  },
+  {
+   "file": "02-host-create-dialog.jpg",
+   "at": 4.8,
+   "player": "host",
+   "note": "Name dialog"
+  },
+  {
+   "file": "03-host-lobby-alone.jpg",
+   "at": 5.9,
+   "player": "host",
+   "note": "Waiting alone, code CMKP"
+  },
+  {
+   "file": "04-guest-join-dialog.jpg",
+   "at": 6.6,
+   "player": "guest",
+   "note": "Join dialog"
+  },
+  {
+   "file": "05-host-lobby-both.jpg",
+   "at": 8.7,
+   "player": "host",
+   "note": "Two players, host can start"
+  },
+  {
+   "file": "06-guest-lobby-both.jpg",
+   "at": 8.8,
+   "player": "guest",
+   "note": "Guest waits for the host"
+  },
+  {
+   "file": "07-host-countdown.jpg",
+   "at": 9.9,
+   "player": "host",
+   "note": "3 second countdown"
+  },
+  {
+   "file": "08-host-round1.jpg",
+   "at": 15.5,
+   "player": "host",
+   "note": "Round 1 begins"
+  },
+  {
+   "file": "09-guest-round1.jpg",
+   "at": 15.7,
+   "player": "guest",
+   "note": "Round 1 begins"
+  },
+  {
+   "file": "10-guest-wrong-guess.jpg",
+   "at": 17,
+   "player": "guest",
+   "note": "Own wrong guess"
+  },
+  {
+   "file": "11-host-opponent-guess.jpg",
+   "at": 17.1,
+   "player": "host",
+   "note": "Opponent's guess appears"
+  },
+  {
+   "file": "12-guest-locked.jpg",
+   "at": 17.5,
+   "player": "guest",
+   "note": "Second try within 3 s"
+  },
+  {
+   "file": "13-host-solved.jpg",
+   "at": 21.7,
+   "player": "host",
+   "note": "Host solved"
+  },
+  {
+   "file": "14-guest-opponent-solved.jpg",
+   "at": 21.8,
+   "player": "guest",
+   "note": "Guest sees host solved"
+  },
+  {
+   "file": "15-host-reveal.jpg",
+   "at": 27.3,
+   "player": "host",
+   "note": "Answer and points"
+  },
+  {
+   "file": "16-host-results.jpg",
+   "at": 186.5,
+   "player": "host",
+   "note": "Final standings"
+  },
+  {
+   "file": "17-guest-results.jpg",
+   "at": 186.5,
+   "player": "guest",
+   "note": "Final standings"
+  },
+  {
+   "file": "18-guest-rematch.jpg",
+   "at": 188.3,
+   "player": "guest",
+   "note": "Rematch starts for both"
+  },
+  {
+   "file": "19-guest-offline.jpg",
+   "at": 195.4,
+   "player": "guest",
+   "note": "Guest loses the network for 5 s"
+  },
+  {
+   "file": "20-host-server-down.jpg",
+   "at": 201.6,
+   "player": "host",
+   "note": "Server stopped for 4 s"
+  },
+  {
+   "file": "21-host-server-restarted.jpg",
+   "at": 204.8,
+   "player": "host",
+   "note": "Server back (games are in memory)"
+  }
+ ]
+}

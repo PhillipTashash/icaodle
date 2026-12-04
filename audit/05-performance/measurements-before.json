@@ -1,0 +1,58 @@
+{
+ "when": "2026-12-04T14:48:53.347Z",
+ "browser": "Edg/158.0.4370.45",
+ "node": "v24.16.0",
+ "files": {
+  "/": {
+   "bytes": 61945,
+   "encoding": "gzip",
+   "medianMs": 6.1
+  },
+  "/style.css": {
+   "bytes": 22344,
+   "encoding": "gzip",
+   "medianMs": 2.84
+  },
+  "/sfx.js": {
+   "bytes": 4198,
+   "encoding": "gzip",
+   "medianMs": 1.17
+  },
+  "/vendor/uisfx.js": {
+   "bytes": 12370,
+   "encoding": "gzip",
+   "medianMs": 1.05
+  },
+  "/api/dots": {
+   "bytes": 73044,
+   "encoding": "gzip",
+   "medianMs": 8.31
+  },
+  "/api/states": {
+   "bytes": 236,
+   "encoding": "none",
+   "medianMs": 0.21
+  }
+ },
+ "sounds": {
+  "files": 18,
+  "bytes": 8730416,
+  "serverMsAll": 34
+ },
+ "menuLoad": {
+  "domReady": 84.4,
+  "load": 86.1,
+  "fcp": 100,
+  "requests": 7,
+  "bytes": 101405
+ },
+ "soundBytesDownloaded": 8740712,
+ "round20s": {
+  "checkIns": 28,
+  "bytes": 34824,
+  "mainThreadBusySec": 0.79,
+  "scriptSec": 0.05,
+  "layouts": 1236,
+  "jsHeapMB": 7
+ }
+}

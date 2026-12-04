@@ -30,6 +30,13 @@ test("text is sent gzipped, and only this build's hashed addresses are kept for 
   await duel({ action: "join", id: "e", name: "Em", code: a.code });
   assert.equal((await get("/api/state?state=TX&mode=easy&off=KDFW")).status, 200); // a Custom Game with an airport switched off
   assert.equal((await duel({ action: "start", id: "a", code: a.code })).trivia, undefined); // none once it starts
+  const h = await duel({ action: "create", id: "h", name: "Hal" });
+  await duel({ action: "join", id: "j", name: "Jo", code: h.code });
+  await duel({ action: "leave", id: "h", code: h.code });
+  assert.match((await duel({ action: "sync", id: "j", code: h.code })).error, /host left/); // the host leaving closes the lobby
+  const odd = await duel({ action: "create", id: "n", name: "Zoë <b> 7_!" });
+  assert.equal(odd.me.name, "Zoëb7"); // letters and numbers only
+  assert.equal((await fetch(`http://localhost:${port}/api/report`, { method: "POST", body: JSON.stringify({ text: "<<<<<<ab" }) })).status, 400); // report text is still cleaned (too short once the brackets go, so nothing is written)
   const page = await get("/");
   assert.equal(page.headers.get("content-encoding"), "gzip");
   const css = (await page.text()).match(/\/style\.css\?v=\w+/)[0];
