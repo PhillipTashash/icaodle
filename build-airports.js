@@ -25,8 +25,9 @@ function parse(t) {
     const type = r[i("type")], sched = r[i("scheduled_service")] === "yes", iata = !!r[i("iata_code")];
     // easy: big airports. medium: other airports with airline service (places a lay-person has flown). hard: airports with an IATA code but no airline service. No-code private strips are left out.
     const tier = type === "large_airport" ? "easy" : sched && (type === "medium_airport" || type === "small_airport") ? "medium" : iata && (type === "medium_airport" || type === "small_airport") ? "hard" : null;
+    const id = r[i("ident")] === "KPBI" ? "KDJT" : r[i("ident")]; // Palm Beach was renamed in 2026; this covers a source file that still has the old code
     // [icao, city, state, lat, lon, zoom, name, elevation_ft] — zoom by size; tune per airport if a boundary is cut off.
-    if (tier) out[tier].push([r[i("ident")], r[i("municipality")], r[i("iso_region")].slice(3), +r[i("latitude_deg")], +r[i("longitude_deg")], { easy: 14, medium: 15, hard: 16 }[tier], r[i("name")], Math.round(+r[i("elevation_ft")] || 0)]);
+    if (tier) out[tier].push([id, r[i("municipality")], r[i("iso_region")].slice(3), +r[i("latitude_deg")], +r[i("longitude_deg")], { easy: 14, medium: 15, hard: 16 }[tier], r[i("name")], Math.round(+r[i("elevation_ft")] || 0)]);
   }
   if (Object.values(out).some(v => !v.length)) throw new Error("empty tier, not writing airports.json"); // server.js needs all three
   require("fs").writeFileSync("airports.json", JSON.stringify(out));

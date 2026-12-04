@@ -216,7 +216,7 @@ test("a name tag never covers its own arrow", () => {
 
 test("the latest miss decides which map the pull-out uses", () => {
   const src = page.slice(page.indexOf("function missTour("), page.indexOf("let dotsOn="));
-  assert.ok(src.includes("near(pts.at(-1)))return closeLook(t,pts.filter(near))"));
+  assert.ok(src.includes("near(pts.at(-1)))return closeLook(t,[pts.at(-1)])"));
 });
 
 test("the arrows wait for the pull-out to finish, and stay for the way back", () => {
