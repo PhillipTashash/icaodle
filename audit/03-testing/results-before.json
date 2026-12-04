@@ -1,0 +1,495 @@
+{
+ "when": "2026-12-04T14:42:54.138Z",
+ "browser": "Edg/158.0.4370.45",
+ "node": "v24.16.0",
+ "total": 54,
+ "passed": 44,
+ "results": [
+  {
+   "id": "L01",
+   "group": "Lobby",
+   "kind": "browser",
+   "title": "A player creates a lobby and gets a 4-letter code",
+   "status": "pass",
+   "detail": "",
+   "seconds": 0.6
+  },
+  {
+   "id": "L02",
+   "group": "Lobby",
+   "kind": "browser",
+   "title": "A second player joins by code and both screens show two players",
+   "status": "pass",
+   "detail": "",
+   "seconds": 1.8
+  },
+  {
+   "id": "L03",
+   "group": "Lobby",
+   "kind": "browser",
+   "title": "An invalid code is refused with a clear message",
+   "status": "pass",
+   "detail": "",
+   "seconds": 0.5
+  },
+  {
+   "id": "L04",
+   "group": "Lobby",
+   "kind": "api",
+   "title": "A closed (expired) lobby cannot be joined",
+   "status": "pass",
+   "detail": "",
+   "seconds": 0
+  },
+  {
+   "id": "L05",
+   "group": "Lobby",
+   "kind": "api",
+   "title": "Eight simultaneous joins: exactly four are let in (five seats)",
+   "status": "pass",
+   "detail": "",
+   "seconds": 0
+  },
+  {
+   "id": "L06",
+   "group": "Lobby",
+   "kind": "browser",
+   "title": "A guest joins and immediately leaves: the host is back to one player",
+   "status": "pass",
+   "detail": "",
+   "seconds": 0.9
+  },
+  {
+   "id": "L07",
+   "group": "Lobby",
+   "kind": "browser",
+   "title": "The host leaves before the start: the guest is told the lobby closed",
+   "status": "pass",
+   "detail": "",
+   "seconds": 2.1
+  },
+  {
+   "id": "L08",
+   "group": "Lobby",
+   "kind": "browser",
+   "title": "The host refreshes in the lobby: same lobby, same seat, guest unaffected",
+   "status": "pass",
+   "detail": "",
+   "seconds": 10.7
+  },
+  {
+   "id": "L09",
+   "group": "Lobby",
+   "kind": "browser",
+   "title": "The host closes the tab: the guest is told within 15 seconds",
+   "status": "pass",
+   "detail": "",
+   "seconds": 10.6
+  },
+  {
+   "id": "L10",
+   "group": "Lobby",
+   "kind": "api",
+   "title": "Only the host can start, and a repeated start is refused",
+   "status": "pass",
+   "detail": "",
+   "seconds": 0
+  },
+  {
+   "id": "L11",
+   "group": "Lobby",
+   "kind": "browser",
+   "title": "Double-clicking Create makes one lobby",
+   "status": "pass",
+   "detail": "",
+   "seconds": 1
+  },
+  {
+   "id": "L12",
+   "group": "Lobby",
+   "kind": "api",
+   "title": "Joining twice with the same player id takes one seat",
+   "status": "pass",
+   "detail": "",
+   "seconds": 0
+  },
+  {
+   "id": "L13",
+   "group": "Lobby",
+   "kind": "api",
+   "title": "Names keep letters and numbers only; a symbols-only name is refused",
+   "status": "pass",
+   "detail": "",
+   "seconds": 0
+  },
+  {
+   "id": "L14",
+   "group": "Lobby",
+   "kind": "browser",
+   "title": "A lobby shows who else is in it by name",
+   "status": "pass",
+   "detail": "",
+   "seconds": 1.8
+  },
+  {
+   "id": "G01",
+   "group": "Gameplay",
+   "kind": "browser",
+   "title": "Both players answer at the same moment: both score, both screens agree",
+   "status": "pass",
+   "detail": "",
+   "seconds": 6.2
+  },
+  {
+   "id": "G02",
+   "group": "Gameplay",
+   "kind": "browser",
+   "title": "A second answer within 3 seconds is locked, with the wait shown",
+   "status": "pass",
+   "detail": "",
+   "seconds": 5.8
+  },
+  {
+   "id": "G03",
+   "group": "Gameplay",
+   "kind": "api",
+   "title": "Repeating the same wrong airport is refused and not counted twice",
+   "status": "pass",
+   "detail": "",
+   "seconds": 6.2
+  },
+  {
+   "id": "G04",
+   "group": "Gameplay",
+   "kind": "browser",
+   "title": "An empty answer sends nothing and costs nothing",
+   "status": "pass",
+   "detail": "",
+   "seconds": 6.3
+  },
+  {
+   "id": "G05",
+   "group": "Gameplay",
+   "kind": "api",
+   "title": "A very long answer is rejected, not cut down to something valid",
+   "status": "fail",
+   "detail": "Expected values to be strictly equal:  200 !== 400",
+   "seconds": 3.1
+  },
+  {
+   "id": "G06",
+   "group": "Gameplay",
+   "kind": "api",
+   "title": "Invalid characters and unknown codes are refused without a lock",
+   "status": "pass",
+   "detail": "",
+   "seconds": 3.1
+  },
+  {
+   "id": "G07",
+   "group": "Gameplay",
+   "kind": "api",
+   "title": "Twenty rapid submissions: only one is accepted",
+   "status": "pass",
+   "detail": "",
+   "seconds": 3.1
+  },
+  {
+   "id": "G08",
+   "group": "Gameplay",
+   "kind": "api",
+   "title": "A correct answer cannot be scored twice",
+   "status": "pass",
+   "detail": "",
+   "seconds": 6.2
+  },
+  {
+   "id": "G09",
+   "group": "Gameplay",
+   "kind": "api",
+   "title": "The answer is not sent to players during the round",
+   "status": "pass",
+   "detail": "",
+   "seconds": 3.1
+  },
+  {
+   "id": "G10",
+   "group": "Gameplay",
+   "kind": "api",
+   "title": "An answer at the very end of the timer scores at least one point; after it, refused",
+   "status": "pass",
+   "detail": "",
+   "seconds": 63.3
+  },
+  {
+   "id": "G11",
+   "group": "Gameplay",
+   "kind": "browser",
+   "title": "A delayed, older server reply never rolls the screen back",
+   "status": "fail",
+   "detail": "the guess vanished when the old reply arrived",
+   "seconds": 10
+  },
+  {
+   "id": "G12",
+   "group": "Gameplay",
+   "kind": "browser",
+   "title": "One check-in that never comes back does not freeze the game",
+   "status": "fail",
+   "detail": "guest: timed out waiting for DUD.phase=='round'",
+   "seconds": 20.6
+  },
+  {
+   "id": "G13",
+   "group": "Gameplay",
+   "kind": "browser",
+   "title": "A refresh during a round brings the player back with the same score",
+   "status": "pass",
+   "detail": "",
+   "seconds": 6.1
+  },
+  {
+   "id": "G14",
+   "group": "Gameplay",
+   "kind": "browser",
+   "title": "A lost connection is shown to the player",
+   "status": "fail",
+   "detail": "guest: timed out waiting for /reconnect|connection|offline/i.test($('duel').innerText)",
+   "seconds": 13.9
+  },
+  {
+   "id": "G15",
+   "group": "Gameplay",
+   "kind": "browser",
+   "title": "After a short disconnection the game carries on and the notice clears",
+   "status": "pass",
+   "detail": "",
+   "seconds": 10.8
+  },
+  {
+   "id": "G16",
+   "group": "Gameplay",
+   "kind": "browser",
+   "title": "A player gone for 25 seconds is shown as gone, then rejoins their seat",
+   "status": "pass",
+   "detail": "",
+   "seconds": 26.7
+  },
+  {
+   "id": "G17",
+   "group": "Gameplay",
+   "kind": "browser",
+   "title": "A server restart mid-game ends the duel with an explanation on both screens",
+   "status": "pass",
+   "detail": "",
+   "seconds": 6.4
+  },
+  {
+   "id": "G18",
+   "group": "Gameplay",
+   "kind": "browser",
+   "title": "800 ms of network delay: the game is still playable",
+   "status": "pass",
+   "detail": "",
+   "seconds": 7.5
+  },
+  {
+   "id": "G19",
+   "group": "Gameplay",
+   "kind": "api",
+   "title": "Sabotage cannot be sent without winning it, and forged fields are ignored",
+   "status": "pass",
+   "detail": "",
+   "seconds": 3.1
+  },
+  {
+   "id": "G20",
+   "group": "Gameplay",
+   "kind": "api",
+   "title": "A trivia answer cannot be changed by sending it again",
+   "status": "pass",
+   "detail": "",
+   "seconds": 0
+  },
+  {
+   "id": "G21",
+   "group": "Security",
+   "kind": "api",
+   "title": "Other players' ids are never sent, so a player cannot act as someone else",
+   "status": "pass",
+   "detail": "",
+   "seconds": 0
+  },
+  {
+   "id": "G22",
+   "group": "Security",
+   "kind": "api",
+   "title": "A stranger with the code cannot guess, start or read the game",
+   "status": "pass",
+   "detail": "",
+   "seconds": 3.1
+  },
+  {
+   "id": "G23",
+   "group": "Security",
+   "kind": "api",
+   "title": "Malformed and oversized requests are rejected and the server stays up",
+   "status": "pass",
+   "detail": "",
+   "seconds": 0
+  },
+  {
+   "id": "G24",
+   "group": "Security",
+   "kind": "api",
+   "title": "A request from another website is refused",
+   "status": "pass",
+   "detail": "",
+   "seconds": 0
+  },
+  {
+   "id": "C01",
+   "group": "Completion",
+   "kind": "api",
+   "title": "One player abandons mid-game: the other carries on to the next round",
+   "status": "pass",
+   "detail": "",
+   "seconds": 3.1
+  },
+  {
+   "id": "C02",
+   "group": "Completion",
+   "kind": "api",
+   "title": "The last two answers together end the round once",
+   "status": "pass",
+   "detail": "",
+   "seconds": 3.1
+  },
+  {
+   "id": "C03",
+   "group": "Completion",
+   "kind": "browser",
+   "title": "A guest can leave from the final standings and the host sees them go",
+   "status": "fail",
+   "detail": "Play again should be unavailable with one player  false !== true",
+   "seconds": 40.6
+  },
+  {
+   "id": "C04",
+   "group": "Completion",
+   "kind": "api",
+   "title": "Rematch needs two players and resets every score",
+   "status": "pass",
+   "detail": "",
+   "seconds": 0
+  },
+  {
+   "id": "C05",
+   "group": "Completion",
+   "kind": "api",
+   "title": "Everyone goes silent: the lobby closes by itself",
+   "status": "pass",
+   "detail": "",
+   "seconds": 64.1
+  },
+  {
+   "id": "M01",
+   "group": "Concurrency",
+   "kind": "api",
+   "title": "Ten lobbies of two (20 sessions) play at once without crossing over",
+   "status": "pass",
+   "detail": "",
+   "seconds": 3.1
+  },
+  {
+   "id": "M02",
+   "group": "Concurrency",
+   "kind": "api",
+   "title": "Sixty rapid join-and-leave cycles leave the lobby clean",
+   "status": "pass",
+   "detail": "",
+   "seconds": 0.1
+  },
+  {
+   "id": "M03",
+   "group": "Concurrency",
+   "kind": "api",
+   "title": "Three full lobbies behind one shared address (a school or office) are not rate-limited",
+   "status": "fail",
+   "detail": "505 of 1290 check-ins refused  505 !== 0",
+   "seconds": 0.3
+  },
+  {
+   "id": "I01",
+   "group": "Devices",
+   "kind": "browser",
+   "title": "A lobby can be created and started with the keyboard alone",
+   "status": "pass",
+   "detail": "",
+   "seconds": 5.4
+  },
+  {
+   "id": "I02",
+   "group": "Devices",
+   "kind": "browser",
+   "title": "1280×800: the photo, the answer box and the clue map are on screen together",
+   "status": "fail",
+   "detail": "bottom edges [558,665,946] of 800",
+   "seconds": 6.4
+  },
+  {
+   "id": "I03",
+   "group": "Devices",
+   "kind": "browser",
+   "title": "700 px wide window: no sideways scrolling and the answer box is reachable",
+   "status": "pass",
+   "detail": "",
+   "seconds": 5.6
+  },
+  {
+   "id": "I04",
+   "group": "Devices",
+   "kind": "browser",
+   "title": "200% zoom (640×400 CSS px): Start and Main Menu can be clicked",
+   "status": "pass",
+   "detail": "",
+   "seconds": 1.9
+  },
+  {
+   "id": "I05",
+   "group": "Devices",
+   "kind": "browser",
+   "title": "A friend who opens the invite link on a phone learns the duel code and what to do",
+   "status": "fail",
+   "detail": "the phone screen says only: ICAOdle isn't ready for phones yet We're still working on it. For now, please play on a computer.",
+   "seconds": 1
+  },
+  {
+   "id": "I06",
+   "group": "Devices",
+   "kind": "browser",
+   "title": "No script errors during a duel",
+   "status": "pass",
+   "detail": "",
+   "seconds": 8.2
+  },
+  {
+   "id": "I07",
+   "group": "Devices",
+   "kind": "browser",
+   "title": "Played over plain http on the local network (as the README describes), a guest stays in the duel",
+   "status": "fail",
+   "detail": "host: timed out waiting for DUD&&DUD.phase=='wait'&&DUD.code",
+   "seconds": 10.7
+  },
+  {
+   "id": "I08",
+   "group": "Devices",
+   "kind": "browser",
+   "title": "In a 700 px window, a missed guess in a solo game shows feedback",
+   "status": "fail",
+   "detail": "nothing on screen shows the miss",
+   "seconds": 6
+  }
+ ]
+}

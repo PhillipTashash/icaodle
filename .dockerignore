@@ -1,0 +1,17 @@
+.git
+.env
+.gitignore
+node_modules
+data.json
+feedback.jsonl
+reports.jsonl
+shares
+test
+build-airports.js
+build-simplify.js
+build-state-shapes.js
+build-water.js
+*.md
+!sounds/README.md
+Dockerfile
+docker-compose.yml

@@ -1,0 +1,1144 @@
+/* ICAOdle — airport departure-board look: charcoal "ink" surfaces, signage amber, and status-board green / red.
+   Every color below comes from these tokens; add new colors here, not inline. */
+:root{
+  --ink-0:#0d1014;   /* page */
+  --ink-1:#161a21;   /* panels */
+  --ink-2:#212733;   /* raised: rows, cards, tiles */
+  --text:#e8eaee;
+  --muted:#8f9aac;
+  --dim:#8794a6;      /* disabled text, waiting flaps (4.5:1 on the flap tiles) */
+  --field:#738094;    /* border of text boxes and dropdowns: 3:1 or better against the page and panels */
+  --amber:#ffb81c;   /* airport signage amber: buttons, highlights, logo */
+  --ok:#3ddc84;      /* "on time" green */
+  --bad:#ff6b6b;     /* "cancelled" red */
+  --orange:#ff9f43;  /* the middle of the grade color scale */
+  --bg:var(--ink-0);--surface:var(--ink-1);--surface-2:var(--ink-2);--border:#3a4455;
+  --accent:var(--amber);--brand:var(--amber);
+  --on-accent:var(--ink-0);  /* text on amber */
+  --radius:12px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important} /* so display:flex rules (board, nav) don't override the hidden attribute */
+body{font:16px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;display:flex;flex-direction:column;color:var(--text);text-align:center;background:var(--bg);min-height:100vh}
+h1,h2{margin:.4em}
+h1.top{font-size:1.5em}
+small{color:var(--muted)}
+a{color:var(--accent)}
+
+/* buttons, inputs */
+button{font:inherit;font-weight:700;padding:.55em 1.1em;border:0;border-radius:10px;cursor:pointer;color:var(--on-accent);background:var(--accent);
+  transition:filter .15s,transform .05s,background .15s}
+button:hover:not(:disabled){filter:brightness(1.1)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{background:var(--surface-2);color:var(--dim);cursor:not-allowed}
+input,select{font:inherit;padding:.5em .7em;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px}
+input{text-transform:uppercase;font-family:ui-monospace,Consolas,monospace;letter-spacing:.2em;width:7em;text-align:center}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ghost,#again{background:transparent;border:1px solid var(--muted);color:var(--text);font-weight:600}
+.ghost:hover:not(:disabled),#again:hover:not(:disabled){background:var(--surface-2);filter:none}
+#reset{background:transparent;border:1px dashed var(--border);color:var(--muted);font-weight:400}
+
+/* header */
+h1.top{display:flex;align-items:center;justify-content:center;gap:.6em}
+
+/* menu */
+#menu button{display:block;margin:.8em auto;width:16em;padding:.9em;font-weight:600;color:var(--text);background:var(--surface);border:1px solid var(--border)}
+#menu button:hover:not(:disabled){border-color:var(--accent);filter:none;background:var(--surface-2)}
+#menu button small{display:block;font-weight:400;margin-top:.2em}
+#menu button{position:relative}
+#menu button.done{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok)} /* a 2px green outline, without nudging the layout */
+#menu .check{margin-left:.6em;white-space:nowrap;color:var(--ok);font-weight:700;font-size:.95em}
+#menu #customBtn{background:transparent;border:1px dashed var(--muted);color:var(--muted);font-weight:500}
+#custom p{margin:1em}
+#opts{margin:1em auto;padding:1em;max-width:34em;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+#opts{text-align:left}
+#opts label{display:grid;grid-template-columns:6.5em 1fr;align-items:center;gap:.6em;margin:.7em 0;color:var(--muted);text-align:left} /* labels left-aligned, dropdowns line up in one column */
+#opts select{width:100%}
+.note{display:block;margin-top:.5em}
+
+/* board: flaps | map | guesses + nav */
+/* desktop board is a grid: [Main Menu / rounds] | [map] | [guesses + clues] */
+#board{display:grid;grid-template-columns:13em 1fr 13em;grid-template-rows:auto 1fr auto;gap:.5em 1em;min-height:55vh;width:90%;max-width:1000px;margin:1em auto 0}
+#lcol{display:contents}
+#menuBack,#flap,#endbtns{grid-column:1}
+#menuBack{grid-row:1}#flap{grid-row:2}#endbtns{grid-row:3;align-self:start}
+#board #stats{grid-column:2/4;grid-row:3;width:auto;margin:0;min-width:0} /* the results: their own box directly under the map */
+#game:has(#stats[hidden]) #endbtns{display:none}
+#map{grid-column:2;grid-row:1/3;min-height:0}
+#col{grid-column:3;grid-row:1/3}
+#map{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+#map.txt{display:flex;align-items:center;justify-content:center;font:700 2.2em/1.3 Inter,system-ui,sans-serif;padding:.5em;color:var(--amber)}
+#col{display:flex;flex-direction:column;gap:.5em;min-height:0}
+#guesses,#cluebox{border:1px solid var(--border);border-radius:var(--radius);padding:.6em;overflow:auto;background:var(--surface)}
+#guesses b,#cluebox b{color:var(--accent);font-size:.8em;text-transform:uppercase;letter-spacing:.08em}
+#guesses hr{border:0;border-top:1px solid var(--border);margin:.8em 0}
+#guesses div,#cluebox div{padding:.4em;margin:.3em 0;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);font-family:ui-monospace,Consolas,monospace;letter-spacing:.05em}
+
+/* split-flap column */
+#flap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-around;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:.3em}
+#flap .w{--a:var(--ink-2);--b:var(--ink-1);--t:var(--dim);flex:1;flex-wrap:wrap;align-content:center;display:flex;align-items:center;justify-content:center;width:100%;gap:.15em .45em;
+  padding:.4em 0;border-bottom:1px solid var(--border);opacity:.9;font-size:.7em;transition:font-size .6s ease,opacity .6s ease}
+#flap .w.cur{--a:#262c38;--b:#1a1f28;--t:var(--amber);opacity:1;font-size:1.05em} /* active flap grows, the rest shrink */
+#flap .w.cur span{outline:2px solid var(--accent);outline-offset:1px}
+#flap .w.cur{gap:.15em .8em} /* the outline is a fixed 2px, so the enlarged flap needs wider gaps than the small ones */
+#flap .w.ok{--a:#14301f;--b:#0f2417;--t:var(--ok)}
+#flap .w.no{--a:#3a1618;--b:#2a1012;--t:var(--bad)}
+#flap .w:last-child{border-bottom:0}
+#flap span{width:1.3em;line-height:1.7em;background:linear-gradient(var(--a) 49%,var(--ink-0) 50%,var(--b) 51%);color:var(--t);font:700 1.6em ui-monospace,Consolas,monospace;border-radius:.15em;display:inline-block;box-shadow:0 2px 6px #0008}
+#flap .nm b{display:block;margin-top:.4em;color:var(--amber);font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+#flap .nm{flex-basis:100%;margin-top:.5em;font:12px/1.2 Inter,system-ui,sans-serif;color:var(--muted);padding:0 .4em}
+#flap span.f{animation:flip .045s ease-out}
+@keyframes flip{from{transform:rotateX(-80deg);filter:blur(1.6px)}to{transform:none;filter:blur(0)}}
+
+/* form row (gap = space between the text box and the buttons) */
+/* the answer area: its own panel, outlined in a muted amber */
+#f{display:flex;flex-wrap:wrap;gap:.6em .8em;justify-content:center;align-items:center;width:90%;max-width:1000px;margin:.5em auto 0;padding:.9em 1em;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+#f input{font-size:1.3em;width:5.5em;border:2px solid color-mix(in srgb,var(--accent) 50%,var(--border))} /* the one highlighted element: a muted amber outline */
+#f input:focus{outline:none;background:var(--surface-2)} /* no outline; focus shows as a lighter box instead */
+#f input::placeholder{color:var(--muted);opacity:.6}
+#msg{min-height:1.4em;color:var(--muted)}
+
+/* end screen: one box holding your numbers, the score graph, and the buttons (full box width) */
+#stats{width:90%;max-width:1000px;margin:.5em auto 0;padding:1em;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+#statline{line-height:1.7}
+#endbtns button{display:block;width:100%;margin:.5em 0 0}
+
+/* layout: everything centered on the screen, footer pinned below with the new-set countdown on the right */
+main{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1em}
+main>*{width:100%}
+footer{display:flex;justify-content:space-between;align-items:center;padding:.6em 1em}
+#soundctl{position:relative;display:flex;align-items:center}
+#gear{padding:.15em .55em;font-size:1em;line-height:1.3}
+/* the controls live in a small card above the gear and fade in when it is pressed */
+#settings{position:absolute;left:0;bottom:calc(100% + .5em);z-index:5;min-width:11em;display:flex;flex-direction:column;align-items:stretch;gap:.5em;padding:.7em;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 8px 24px #0008;
+  opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .2s ease,transform .2s ease,visibility .2s}
+#soundctl.open #settings{opacity:1;visibility:visible;transform:none}
+#mute,#fx{padding:.2em .8em;font-size:.8em;font-weight:500}
+#vol{width:100%;padding:0;accent-color:var(--accent)}
+#timer{display:inline-block;font-size:.8em;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:.2em .7em}
+/* Give up: smooth red on hover; armed ("Are you sure?") is solid red */
+#giveup{transition:background-color .3s ease,color .3s ease,border-color .3s ease}
+#giveup{display:inline-grid;place-items:center} /* both labels share one cell, so the button is as wide as the longer one */
+#giveup .lbl{grid-area:1/1;transition:opacity .25s ease}
+#giveup .alt{opacity:0}
+#giveup.armed .lbl{opacity:0}
+#giveup.armed .alt{opacity:1}
+#giveup:hover:not(:disabled){color:var(--bad);border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+#giveup.armed{background:var(--bad);border-color:var(--bad);color:var(--on-accent)}
+#giveup.armed:hover:not(:disabled){background:var(--bad);color:var(--on-accent);filter:brightness(1.08)}
+/* answer row: ? | text box | [ Guess / Skip + Give up ]. Guess is as tall as the text box and exactly as wide as the two small buttons beneath it,
+   which are equal to each other and only as big as their text needs. */
+#f{align-items:stretch} /* the text box stretches to the full height of the Guess + Skip/Give up stack; the ? stays centered */
+#f input{align-self:stretch}
+#acts{display:inline-grid;grid-template-columns:1fr 1fr;gap:.5rem}
+#go{grid-column:1/-1;height:3.4rem;padding:0 1.4em;font-size:1.15em}
+#skip,#giveup{font-size:.8em;padding:.3em .7em}
+/* right column: Guesses on top (its own height), Clues fills the rest */
+#guesses{flex:0 0 auto}
+#cluebox{flex:1;min-height:0;display:flex;flex-direction:column}
+/* custom screen buttons: Start is the longer, main one */
+#customGo{min-width:12em;padding:.7em 2em}
+/* Main Menu: a quiet button above the rounds */
+#menuBack{padding:.5em;background:transparent;border:1px solid var(--border);color:var(--muted)}
+#menuBack:hover:not(:disabled){color:var(--accent);border-color:var(--accent);background:var(--surface-2);filter:none}
+/* falling-planes effect sits behind every container: the canvas is at z-index 0, page content above it */
+.fx{position:fixed;inset:0;z-index:0;pointer-events:none}
+.fx.front{z-index:3} /* the few big planes that fly over the containers (menu background) */
+main,footer{position:relative;z-index:1}
+/* results screen: big letter grade, percentage underneath; its color is set from the score (red -> orange -> green) */
+#grade{margin:.1em 0 .5em;line-height:1}
+#grade .letter{font-size:7rem;font-weight:900;letter-spacing:-.02em;}
+#grade .pct{font-size:1.6rem;font-weight:700;margin-top:.1em}
+/* logo: large on the title screen (menu and custom setup), the usual size once a game is showing */
+h1.top svg{width:320px;height:auto}
+main:has(#game:not([hidden])) h1.top svg{width:190px}
+/* logo tiles squash briefly each time they flip */
+.tile{transform-box:fill-box;transform-origin:center}
+.tile.f{animation:tileflip .12s ease-out}
+@keyframes tileflip{from{transform:scaleY(.15);filter:blur(2.2px)}to{transform:none;filter:blur(0)}} /* a flip smears, then snaps sharp: motion blur */
+/* menu date picker: a small arrow either side of the date, inside the width of the Normal button */
+#datebar{display:flex;align-items:center;justify-content:space-between;width:12.5em;margin:-.12em auto 1.02em} /* a little narrower than the Normal button (16em): the arrows sit just outside the date */
+#menu #datebar button{display:inline-block;width:auto;margin:0;padding:.15em .3em;font-size:.85em;background:none;border:0;color:var(--text)} /* beats the wide menu-card button style */
+#menu #datebar button:hover:not(:disabled){background:none;color:var(--accent)}
+#menu #datebar button:disabled{opacity:.3;background:none;color:var(--muted)}
+#dlabel{font-weight:700;line-height:1.2;font-size:.85em;white-space:nowrap}
+#dlabel small{display:block;font-weight:500;color:var(--muted)}
+
+/* ---- phones and narrow windows ---- */
+html{-webkit-text-size-adjust:100%}
+body{min-height:100dvh}
+button,input,select{touch-action:manipulation} /* no double-tap zoom on the controls */
+footer{flex-wrap:wrap;gap:.5em;padding-bottom:calc(.6em + env(safe-area-inset-bottom))}
+@media (max-width:820px){
+  main{padding:.5em}
+  h1.top{margin:.2em}
+  h1.top svg{max-width:80vw}
+  /* everything on one screen, top to bottom: flippers in a row, map, guesses row, clues row, the answer panel, and last Back / Next.
+     The board and its two columns dissolve (display:contents) so their parts can be ordered together with the answer panel. */
+  #game{display:flex;flex-direction:column;gap:.4em}
+  #board,#lcol,#col{display:contents}
+  #menuBack{order:0;padding:.15em;min-height:34px;font-size:.75em}
+  #flap{order:1;flex:none;flex-direction:row;width:100%;min-height:0;padding:.25em .1em}
+  #flap .w,#flap .w.cur{flex:1;min-width:0;flex-wrap:nowrap;gap:.15em .3em;padding:.35em .15em;font-size:.42em;border-bottom:0;border-right:1px solid var(--border)}
+  #flap .w:last-child{border-right:0}
+  #flap .w.cur span{outline:0} /* no yellow box around the current flipper's tiles; its yellow letters are enough */
+  #flap .nm{display:none} /* too small to read here */
+  #map{order:2;flex:none;height:30dvh;min-height:190px}
+  #guesses{order:3;display:flex;align-items:stretch;gap:.35em;padding:.35em .4em;overflow:visible}
+  #cluebox{order:4;flex:none;flex-direction:row;align-items:stretch;gap:.35em;padding:.35em .4em;min-height:0;overflow:visible}
+  #f{order:5;margin:0}
+  #msg{order:7}#stats{order:5} /* the results take the answer panel's place */
+  /* the guess and clue boxes run sideways: a small label, then equal boxes that wrap their text */
+  #guesses b,#cluebox b{flex:0 0 3.2em;align-self:center;font-size:.6em;line-height:1.2;text-align:center}
+  #guesses hr{display:none}
+  #guesses div,#cluebox div{flex:1;min-width:0;margin:0;padding:.25em .2em;font-size:.68em;line-height:1.15;letter-spacing:0;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere}
+  /* answer panel: [back] [?] [text box] on one row, Guess + Skip / Give up full width underneath */
+  #f{gap:.6em;padding:.8em;width:100%}
+  #f input{flex:1;min-width:0;width:auto;height:3.4rem;align-self:auto}
+  #acts{flex:1 1 100%;width:100%}
+  #giveup{grid-column:1;grid-row:2} #skip{grid-column:2;grid-row:2} /* phone: Give up on the left, Skip on the right */
+  #go{height:3.4rem}
+  #skip,#giveup{font-size:.9em;padding:.65em 1em}
+  #stats{width:100%}
+}
+@media (max-width:360px){#flap .w,#flap .w.cur{font-size:.36em}} /* the smallest phones: slightly smaller flippers so all four tiles fit in a fifth of the width */
+@media (pointer:coarse){
+  button{min-height:44px}
+  #menu #datebar button{padding:.55em .8em}
+}
+#timer{margin-left:auto}
+/* a clue unlocked by a miss pops in with a brief amber glow */
+#cluebox .pop{animation:cluepop .7s cubic-bezier(.2,1.3,.4,1)}
+@keyframes cluepop{0%{transform:scale(.4);opacity:0}55%{transform:scale(1.1);opacity:1;border-color:var(--accent)}100%{transform:none;border-color:var(--border)}}
+#guesses .dir{display:inline-block;margin:0 .15em}
+/* last-guess panel: same box as the answer panel, a title on top and the four codes spread evenly across */
+#choices{display:flex;flex-wrap:wrap;justify-content:center;gap:.6em .8em;width:90%;max-width:1000px;margin:.5em auto 0;padding:.9em 1em;background:var(--amber);border:1px solid var(--amber);border-radius:var(--radius)}
+#choices[hidden]{display:none}
+#choices b{flex:1 0 100%;text-align:center;color:var(--on-accent);letter-spacing:.2em;text-transform:uppercase;font-size:1.4em;font-weight:900}
+#choices button{flex:0 0 5em;background:var(--ink-0);color:var(--amber);border:0;font-family:ui-monospace,monospace;letter-spacing:.08em;padding:.7em .3em;font-size:1.1em}
+@media (max-width:820px){#choices{order:5;width:100%;margin:0;padding:.8em}}
+/* "Airports near me" popup */
+#near,#vs,#ask,#tmo{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:1.2em 1.4em;width:min(22em,90vw);text-align:left}
+#near::backdrop,#vs::backdrop,#ask::backdrop,#tmo::backdrop{background:rgba(0,0,0,.6)}
+#near p,#vs p,#ask p,#tmo p{margin:0 0 .8em;text-align:center}
+#near label,#vs label{display:flex;align-items:center;justify-content:space-between;gap:.8em;margin:.5em 0}
+#near input,#vs input{width:6em;text-align:center}
+#nearErr,#vsErr{min-height:1.4em;margin:.6em 0 0;color:var(--bad);text-align:center;font-size:.9em}
+/* results panel (desktop): grade and points on the left, the score distribution on the right, buttons along the bottom. Without a chart (practice / ZIP games): grade | points | buttons. */
+#stats:not([hidden]){display:grid;grid-template-columns:14em minmax(0,1fr);grid-template-areas:"grade chart" "result chart";gap:.5em 1.5em;align-items:center}
+#stats.nochart:not([hidden]){grid-template-columns:auto 1fr;grid-template-areas:"grade result";text-align:left}
+#grade{grid-area:grade;text-align:center}#grade .letter{font-size:5rem}#grade .pct{font-size:1.3rem}
+#result{grid-area:result;text-align:center}#chart{grid-area:chart;width:100%;min-width:0;height:auto;margin:0}#endbtns{display:flex;gap:.6em}#endbtns button{flex:1}
+#statline{font-size:2rem;line-height:1.1}
+#stats.nochart #result{text-align:left}#stats.nochart #statline{font-size:2.2rem}
+@media (max-width:820px){#stats:not([hidden]){display:block;text-align:center}#grade .letter{font-size:7rem}#endbtns{display:block}}
+/* game over: the guesses/clues column goes and the map takes its place */
+#board.over #col{display:none}
+#board.over #map{grid-column:2/4}
+/* the rows on the left are buttons */
+#flap .w.go{cursor:pointer}
+#flap .w.go:hover{background:color-mix(in srgb,var(--amber) 10%,transparent)}
+#flap .w.cur{background:color-mix(in srgb,var(--amber) 16%,transparent)} /* the round on screen */
+/* hovering a round that isn't the open one: it grows about a quarter of the way to the open round's size (.7em -> 1.05em), then eases back; the font-size transition on .w does the motion */
+#flap .w.go:not(.cur):hover{font-size:.79em}
+/* the streak line under an airport name changes color with the run */
+#flap .nm b.st3{color:var(--orange)}
+#flap .nm b.st4{color:var(--bad)}
+#devAnswers{display:block;margin-top:.5em;color:var(--muted);white-space:pre-line;font-family:ui-monospace,Consolas,monospace}
+/* menu: Zip Code and Custom game share one row; the dev tools hide behind a small toggle */
+#dev{margin-top:1em;text-align:center;color:var(--muted);font-size:.85em}
+#dev summary{cursor:pointer}
+#dev button{margin-top:.5em}
+#flap .nm i{display:block;font-style:normal;margin-top:.2em}
+#ver{font-size:.75em;color:var(--muted)}
+
+#streak{text-align:center;font-weight:700;color:var(--orange);margin:.2em 0 .4em}
+
+/* name popup (create a duel) */
+#vs{width:min(22em,92vw);text-align:left;position:relative}
+#vs p,#vsErr{text-align:left}
+#vs p{font-size:1.1em}
+#vs label{display:block}
+#vs input,#vs select{display:block;width:100%;box-sizing:border-box;text-align:left;margin-top:.3em}
+#vs #vsName{text-transform:none;letter-spacing:normal}
+#vsCancel{position:absolute;top:.5em;right:.5em;min-height:0;padding:.2em .5em;border:0;background:none;color:var(--muted)}
+#vsErr{min-height:1.2em;margin:.6em 0 0}
+/* the popup keeps its normal size and never shows its own scroll bar (it still scrolls by wheel or touch on a very short window) */
+#vs{scrollbar-width:none}
+#vs::-webkit-scrollbar{display:none}
+
+#ask{width:min(20em,90vw);text-align:left}#ask p{text-align:left}
+#ask label{display:block}#ask input{display:block;width:100%;box-sizing:border-box;text-align:left;text-transform:none;letter-spacing:normal;margin-top:.3em}
+#askCode{color:var(--accent);letter-spacing:.15em}
+#askErr{min-height:1.2em;margin:.5em 0 0;color:var(--bad);font-size:.9em}
+#askBtns{display:flex;gap:.6em}
+#menu #customBtn{width:16em;margin:.8em auto;padding:.7em .4em}
+
+#joinrow{display:flex;width:16em;margin:.8em auto 0}
+#joinrow input{flex:1;min-width:0;margin:0;border-radius:var(--radius) 0 0 var(--radius);text-align:center;text-transform:uppercase;letter-spacing:.2em}
+#joinrow input::placeholder{letter-spacing:normal;text-transform:none}
+#menu #joinrow button{display:inline-block;width:auto;margin:0;padding:.7em 1.2em;border-radius:0 var(--radius) var(--radius) 0}
+#joinErr{text-align:center;color:var(--bad);font-size:.85em}#joinErr:not(:empty){margin:.3em 0 0}
+#joinrow input,#joinrow button{position:relative}#joinrow input:focus{z-index:1} /* the focus ring draws over the Join button instead of being cut off by it */
+#joinrow input:focus{outline:none;border-color:var(--accent)} /* focus = the box's own border changes color, no ring outside it */
+#menu .lbl{width:16em;margin:1.3em auto -.3em;font-size:.7em;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;text-align:left}
+#menu #datebar+.lbl{margin-top:.2em} /* "Daily" sits right under the date */
+/* menu: bigger section titles, everything left-aligned to the buttons' edge */
+#menu .lbl{font-size:.95em;margin:1.4em auto -.2em;text-align:left}
+#menu #datebar+.lbl{margin-top:.2em}
+#menu button[data-m],#menu #nearBtn,#menu #customBtn{text-align:left;padding-left:1em}
+#joinrow input{text-align:left;padding-left:1em}
+#menu #nearBtn{width:16em;margin:.8em auto;padding:.7em .4em .7em 1em} /* same size as Custom Game */
+
+#vs #vsCreate{display:block;width:100%;margin-top:1em}
+#vs{width:min(28em,92vw)}
+#vsRow{display:flex;gap:.8em}#vsRow label{flex:1;min-width:0}
+/* feedback question, inline in the results box */
+
+#tmo{width:min(22em,90vw);text-align:left}#tmo h3{margin:0 0 .5em}#tmo p{text-align:left;margin:0 0 1em}#tmo button{width:100%}
+/* feedback question: one line in the footer */
+#fbInline{display:flex;align-items:center;gap:.6em;flex:1 1 auto;justify-content:center;min-width:0;white-space:nowrap;overflow-x:auto;font-size:.85em}
+#fbInline[hidden]{display:none}#fbInline [hidden]{display:none!important}
+#fbInline b{font-weight:600}#fbRate,#fbWhy,#fbAir{display:inline-flex;align-items:center;gap:.4em}
+#fbInline button{padding:.25em .7em;min-height:0}
+#fbAir button{font-family:ui-monospace,Consolas,monospace}
+#fbAir button.on{border-color:var(--accent);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--accent)}
+@media (max-width:820px){#fbInline{order:9;flex-basis:100%;justify-content:flex-start}}
+#bestline{font-weight:600;color:var(--orange);margin:.2em 0}
+
+/* duel trivia (desktop browsers only) */
+#trivia{overflow-y:auto;position:fixed;left:50%;transform:translateX(-50%);width:min(24em,92vw);box-sizing:border-box;margin:0;z-index:2;text-align:left;padding:.6em .8em;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);font-size:.9em}
+#trivia[hidden]{display:none}
+@media (pointer:coarse),(max-width:820px){#trivia{display:none!important}}
+.tvhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:.3em;font-size:.75em;text-transform:uppercase;letter-spacing:.08em}.tvhead b{color:var(--accent)}.tvhead span{color:var(--muted)}
+.tvq{margin:.1em 0 .5em;font-weight:600;line-height:1.3}
+.tvopts{display:grid;grid-template-columns:1fr 1fr;gap:.35em}
+#trivia .tvopt{display:block;width:100%;text-align:left;margin:0;padding:.35em .6em;min-height:0;font-size:.9em;line-height:1.25}
+#trivia .tvopt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+#trivia .tvopt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,transparent)}
+#trivia .tvopt.dim{opacity:.5}
+.tvbar{display:flex;justify-content:space-between;align-items:center;gap:.8em;margin-top:.5em}.tvbar button{padding:.3em 1em;min-height:0}
+.tvres{font-weight:600;font-size:.9em}.tvres.ok{color:var(--ok)}.tvres.bad{color:var(--bad)}
+/* trivia: larger and easier to read */
+#trivia{width:min(36em,94vw);padding:.9em 1.1em;font-size:1.05em}
+.tvhead{font-size:.8em;margin-bottom:.5em}
+.tvq{font-size:1.15em;margin:.2em 0 .8em;line-height:1.35}
+.tvopts{gap:.5em}
+#trivia .tvopt{padding:.65em .9em;font-size:1em;line-height:1.3}
+.tvbar{margin-top:.8em}.tvbar button{padding:.45em 1.4em}
+.tvres{font-size:1.05em}
+.tvbar{min-height:2.6em}
+#trivia{font-size:1em;padding:.8em 1em}
+.tvq{margin:.15em 0 .6em}
+#trivia .tvopt{padding:.55em .85em}
+.tvbar{margin-top:.6em;min-height:2.4em}
+
+#trivia{scrollbar-width:none}#trivia::-webkit-scrollbar{display:none}
+
+#ver{margin-right:.8em}
+
+/* City and state clue: locator map made of airport dots */
+.dotmap{display:block;width:100%;height:auto;margin-top:.4em}.dotmap path{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linecap:round}
+.dotmap .tg{fill:var(--accent)}.dotmap .ring{fill:none;stroke:var(--accent);stroke-width:1.5}
+@media (max-width:820px){#cluebox .dotmap{max-height:6em}}
+
+#board.over #guesses,#board.over #cluebox{display:none}
+/* share popup */
+#shareDlg{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:1.2em 1.4em;width:min(26em,92vw);text-align:left}
+#shareDlg::backdrop{background:rgba(0,0,0,.6)}#shareDlg p{margin:0 0 .6em;text-align:left}
+#shImg{display:block;width:min(15em,100%);aspect-ratio:1;margin:.3em auto .8em;border-radius:10px;border:1px solid var(--border)}
+#shBtns{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+#shMsg{min-height:1.3em;margin:.6em 0;font-size:.85em;color:var(--muted)}
+#shareDlg #shClose{position:absolute;top:.4em;right:.4em;width:2.2rem;height:2.2rem;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--muted);font-size:1.6rem;line-height:1}
+#shareDlg #shClose:hover{color:var(--text);background:none}#shareDlg #shImg{margin-top:2rem}
+
+/* a replay of the daily says so inside the answer box, under the ICAO text box (left edges lined up), in muted red */
+#gwrap{position:relative;display:flex;align-self:stretch}#gwrap input{flex:1}
+#notScored{position:absolute;top:100%;left:0;margin-top:.5em;white-space:nowrap;font-size:.8em;color:color-mix(in srgb,var(--bad) 55%,var(--muted))}#notScored[hidden]{display:none}
+/* a code that is no airport: the box shakes and flashes red, and a note snaps in under it and fades out */
+#f input.bad{animation:badshake .4s ease,badflash .7s ease}
+@keyframes badshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes badflash{25%,55%{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 40%,var(--surface-2))}}
+#badCode{position:absolute;top:100%;left:0;margin-top:.4em;white-space:nowrap;font-size:.8em;color:var(--bad);opacity:0;pointer-events:none;z-index:2}
+#badCode.show{animation:badnote 2.4s ease forwards}#gwrap:has(#badCode.show) #notScored{visibility:hidden}
+@keyframes badnote{0%{opacity:0;transform:translateY(-4px)}7%,75%{opacity:1;transform:none}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#f input.bad{animation:badflash .7s ease}}
+@media (max-width:820px){#badCode.show{position:static;text-align:center;white-space:normal}} /* phones: the note takes its own line, so the Guess button never covers it */
+#f:has(#notScored:not([hidden])){padding-bottom:2.4em}
+@media (max-width:820px){#gwrap{flex:1;min-width:0;flex-direction:column;align-self:auto}#gwrap input{flex:none}#notScored{position:static;white-space:normal;margin-top:.4em;font-size:.75em}#f:has(#notScored:not([hidden])){padding-bottom:.8em}}
+/* Okay / Cancel popup */
+#askDlg{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:1.2em 1.4em;width:min(22em,92vw);text-align:left}
+#askDlg::backdrop{background:rgba(0,0,0,.6)}#askDlg p{margin:0 0 1em;text-align:left}
+#askBtns{display:flex;gap:.6em}#askBtns button{flex:1}
+#askDlg p:first-child{margin-bottom:.25em;font-size:1.2rem}
+/* option rows */
+
+.lbOpts{display:flex;flex-wrap:wrap;gap:.6em .8em;align-items:flex-end;margin-top:.6em}.lbOpts[hidden]{display:none}
+.lbOpts label{display:flex;flex-direction:column;gap:.25em;font-size:.8em;color:var(--muted)}
+.lbOpts select,.lbOpts input{font:inherit;font-size:1.1em;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:.35em .5em;text-transform:none;letter-spacing:normal;width:auto;max-width:100%}
+.lbOpts input{width:6em}.lbOpts button{padding:.45em 1em}
+
+/* airport list: paging arrows, and a darker city name on the amber buttons */
+
+/* select all / deselect all, the typed airport list */
+
+#lbList{margin-top:.8em;padding-top:.8em;border-top:1px solid var(--border)}#lbList[hidden]{display:none}
+#lbFindBox{position:relative}#lbFindBox[hidden]{display:none}
+#lbFind{width:100%;box-sizing:border-box;font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:.45em .6em;text-transform:none;letter-spacing:normal}
+#lbFindRes{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:.2em;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.5)}#lbFindRes[hidden]{display:none}
+#lbFindRes .hit{padding:.45em .6em;font-size:.85em;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lbFindRes .hit b{color:var(--accent)}
+#lbFindRes .hit.sel{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+#lbChips{display:flex;flex-wrap:wrap;gap:.4em;margin-top:.6em}
+#lbChips .chip{display:inline-flex;align-items:center;gap:.4em;padding:.3em .6em;font-size:.8em;color:var(--on-accent);background:var(--accent);border:1px solid var(--accent)}
+#lbChips .chip small{font-weight:700;color:#1a1300;max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lbChips .chip i{font-style:normal;opacity:.7}
+#lbChips .chip:disabled{cursor:default;opacity:1}
+#lbListBtns{display:flex;flex-wrap:wrap;gap:.4em;margin-top:.6em}#lbListBtns[hidden]{display:none}#lbListBtns button{padding:.4em .8em;font-size:.85em}
+#lbListMsg{min-height:0;margin-top:.4em;font-size:.85em;color:var(--muted)}#lbListMsg:empty{display:none}
+/* trivia: an ordinary block, never floating, so it can't cover anything */
+#trivia{position:static!important;transform:none!important;left:auto!important;top:auto!important;max-height:none!important;width:100%!important;margin:.8rem 0 0!important;overflow:visible}
+
+/* the Custom List builder, inside its popup on the main menu */
+#lbList{margin-top:.6em;padding-top:0;border-top:0}#lbList[hidden]{display:none}
+#lbListFmtRow{margin:.2em 0 .6em}
+
+#listDlg{position:relative;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:1.2em 1.4em;width:min(30em,94vw);text-align:left;overflow:auto;scrollbar-width:thin}
+#listDlg::backdrop{background:rgba(0,0,0,.6)}#listDlg>p{margin:0 0 .6em}
+#listX{position:absolute;top:.5em;right:.5em;padding:.2em .6em}
+#listErr{min-height:0;margin:.5em 0 0;font-size:.85em;color:var(--bad)}#listErr:empty{display:none}
+
+/* ===== Accessibility and data presentation pass =====
+   Numbers line up (tabular), codes are monospace capitals, controls are 44 px on touch, focus is always visible, and nothing relies on color alone. */
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0} /* visible to screen readers only */
+body{font-variant-numeric:tabular-nums}
+::placeholder{color:var(--muted);opacity:1} /* placeholders are text: full muted color (6:1), not faded */
+.code,#askCode,#lbChips .chip b,#lbFindRes .hit b,#choices button,#fbAir button{font-family:ui-monospace,Consolas,monospace;text-transform:uppercase}
+/* text boxes and dropdowns: a border you can see (3:1 against the page), except while focused (amber) and the editable player name (it reveals its box on hover) */
+input:not([type=range]):not([type=file]):not(.nm):not(#g):not(:focus),select:not(:focus),textarea:not(:focus){border-color:var(--field)!important}
+/* focus: every control shows a ring, including the answer box and the keyboard-reachable rows */
+#f input:focus{outline:2px solid var(--accent);outline-offset:2px}
+summary:focus-visible,[role=button]:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#flap .w:focus-visible{outline-offset:-2px}
+#choices:focus-visible{outline-color:var(--on-accent)} /* the panel is amber, so its ring is dark */
+/* menu: Custom List lined up like its neighbours */
+#menu #listBtn{width:16em;margin:.8em auto;padding:.7em .4em .7em 1em;text-align:left}
+#skip,#giveup{font-size:.85em}
+/* a guess: code, hot/cold, arrow + compass point, distance; each part stays on one line */
+#guesses .gc{font-weight:700}
+#guesses .gc,#guesses .gh,#guesses .dir,#guesses .gb,#guesses .gd{white-space:nowrap}
+#flap .nm em{display:block;font-style:normal;margin-top:.3em;color:var(--text)}
+/* results: Share first, the others quieter; the chart has a visible summary; no glow on the grade */
+#endbtns:has(#share:not([hidden])) #replay{background:transparent;border:1px solid var(--muted);color:var(--text);font-weight:600}
+#chartbox{grid-area:chart;min-width:0}#chartbox #chart{display:block;width:100%;height:auto}
+#chartSum{margin:.4em 0 0;font-size:.85rem;color:var(--muted);text-align:center}
+
+#fbInline{flex-wrap:wrap;white-space:normal;overflow:visible}
+@media (max-width:820px){
+  
+  #menuBack{min-height:44px;font-size:.85em}
+  #flap .w,#flap .w.cur{min-height:44px}
+  /* guesses: two by two; clues: one under another, both readable (13 to 14 px, not 11) */
+  #guesses{display:grid;grid-template-columns:1fr 1fr;gap:.35em}
+  #guesses b{grid-column:1/-1;flex:none;text-align:left;font-size:.75em}
+  #cluebox{flex-direction:column;align-items:stretch}
+  #cluebox b{flex:none;align-self:flex-start;text-align:left;font-size:.75em}
+  #guesses div,#cluebox div{display:block;font-size:.85em;line-height:1.25;padding:.45em .5em;min-height:2.4em;letter-spacing:0}
+  #cluebox div{font-size:.9em;text-align:left}
+  #skip,#giveup{padding:.65em .4em;line-height:1.15}
+  /* results first: grade, points and Share come right under the round strip; the map follows */
+  #stats{order:1}
+  #stats:not([hidden]),#stats.nochart:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"grade result" "chart chart";gap:.6em 1em;align-items:center;text-align:left;padding:.8em}
+  #grade .letter{font-size:4.5rem}#grade .pct{font-size:1.1rem}
+  #result,#stats.nochart #result{text-align:left}
+  #statline,#stats.nochart #statline{font-size:1.5rem}
+  #endbtns{display:flex;flex-wrap:wrap;gap:.5em}
+  #endbtns button{flex:1 1 40%;width:auto;margin:0}
+  #endbtns #share{flex-basis:100%}
+}
+@media (pointer:coarse){
+  main button,footer button,dialog button{min-height:44px!important} /* beats the compact buttons' min-height:0 */
+  #gear,#menu #datebar button,#listX,#vsCancel{min-width:44px}
+  #vol{height:44px}
+  input:not([type=range]):not([type=file]):not(.nm),select{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* ===== Design pass: what each color means, header size, menu layout =====
+   Meaning of the palette: SOLID amber = the one thing to press (or the current round); amber outline + tint = "selected"; green = solved / correct;
+   red = missed / wrong / Give up; orange only in the grade scale (red, orange, green); grey = everything quiet. */
+:root{color-scheme:dark} /* scroll bars, the volume slider and any native control match the dark page (they were light) */
+/* selected is an outline and a tint, not a second solid-amber block next to the real primary button (same look the feedback airport picker already had) */
+#lbChips .chip{color:var(--text);background:color-mix(in srgb,var(--accent) 16%,var(--surface-2));border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#lbChips .chip small{color:var(--muted);font-weight:500}
+#lbChips .chip b{color:var(--accent)}
+/* streaks are amber like the other "your score" bits; orange is kept for the grade scale so two near-identical hues never mean different things */
+#streak,#bestline{color:var(--accent)}
+
+/* menu: Daily | Friends | Practice side by side on wide screens (it was one long column that needed scrolling at 800 px tall) */
+@media (min-width:900px){
+  #mcols{display:flex;justify-content:center;align-items:flex-start;gap:0 2.5em}
+  #menu .msec{flex:none}
+  #menu .msec .lbl{margin-top:.2em}
+}
+/* a missed round must not rely on red vs green: on phones, where the round strip has no "Solved / Missed" text, it gets a check or a cross */
+@media (max-width:820px){
+  #flap .w{position:relative}
+  #flap .w.ok::after,#flap .w.no::after{position:absolute;top:2px;left:50%;transform:translateX(-50%);font:700 11px/1 system-ui,sans-serif;letter-spacing:0}
+  #flap .w.ok::after{content:"\2713";color:var(--ok)}
+  #flap .w.no::after{content:"\2717";color:var(--bad)}
+}
+/* high-contrast mode (Windows): system colors replace ours, so keep the logo readable and selected buttons visibly marked */
+@media (forced-colors:active){
+  h1.top svg rect{fill:Canvas;stroke:CanvasText}
+  h1.top svg text{fill:CanvasText}
+  #lbChips .chip,#fbAir button.on,#flap .w.cur{outline:3px solid Highlight;outline-offset:-3px}
+  button{border:1px solid ButtonText}
+}
+/* one gap from the logo to the first panel on every screen (17 px) */
+
+#board{margin-top:.3rem}
+
+
+ /* phones: readable map labels, all five round buttons on one line */
+
+/* a color per player (a duel holds up to 5) */
+.pc0{--pc:#58a6ff}.pc1{--pc:#56d364}.pc2{--pc:#bc8cff}.pc3{--pc:#ff7eb6}.pc4{--pc:#39d0d8}
+
+/* trivia results, side by side in one box: the winner and leaderboard, and the recap a question at a time with < and > under it. Where it is too narrow they stack. Green/red also carry ✓ and ✗ */
+.tvboth{display:flex;flex-wrap:wrap;gap:1px;overflow:hidden;border:1px solid var(--border);border-radius:10px;background:var(--border)} /* the 1px gap over the border color is the divider, side by side or stacked */
+.tvboth>*{background:var(--bg)}
+.tvfinal{flex:1 1 11em;min-width:0;display:flex;flex-direction:column;justify-content:center;padding:.65em .75em}
+.tvslider{flex:2.2 1 17em;min-width:0;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"view view view" "prev count next";align-content:center;align-items:center;gap:.35em .5em;padding:.65em .6em .4em}
+.tvview{grid-area:view;overflow:hidden}.tvslider .tvarrow:first-child{grid-area:prev}.tvslider .tvarrow:nth-of-type(2){grid-area:next}.tvstrip{display:flex;transition:transform .3s ease}
+.tvbox{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:0 2px}
+.tvbox .tvq{margin:0 0 .5em;font-size:1em;line-height:1.3}
+#trivia .tvarrow{padding:.2em .9em;min-height:0;font:700 1.2em ui-monospace,Consolas,monospace}
+#trivia .tvarrow[aria-disabled=true]{opacity:.3;cursor:default}
+.tvcount{grid-area:count;text-align:center;font-size:.8em;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.tvstrip{transition:none}}
+.tvpick{display:flex;justify-content:space-between;align-items:center;gap:.5em;min-height:2em;margin-top:.25em;padding:.15em .6em;border:1px solid var(--border);border-radius:7px;font-size:.9em;color:var(--muted)}
+.tvpick.ok,.tvpick.bad{color:var(--text)}.tvpick.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}.tvpick.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.tvnames{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.25em;max-width:65%}
+.tvnames i{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 .55em;border:1px solid var(--border);border-radius:99px;background:var(--surface-2);color:var(--text);font-size:.85em;font-style:normal;line-height:1.6}
+.tvnames i.me{border-color:var(--accent);color:var(--accent);font-weight:700}
+.tvwait{display:block;margin-top:.4em;font-size:.8em;color:var(--muted)}
+.tvfinal{text-align:center}.tvfinal strong{font-size:1.15em;overflow-wrap:anywhere}
+/* the winner: a crown over a big bold amber name */
+.tvwinner{display:flex;flex-direction:column;align-items:center;gap:.15em;padding:.2em 0}
+.tvwinner .crown{width:2.2em;height:1.65em;fill:var(--accent)}
+.tvfinal .tvwinner strong{font-size:1.7em;font-weight:900;line-height:1.15;color:var(--accent);max-width:100%;overflow-wrap:anywhere}
+.tvwinner span{font-weight:700;font-size:1.05em}
+.tvbox .tvnames{max-width:82%}
+/* trivia winner burst: the planes are drawn over everything, never in the way of a click */
+.flyover{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+
+.tvfinal .tvagain{display:block;white-space:nowrap;margin:1em auto .35em;padding:.7em .6em;font-size:.85em;line-height:1.25;min-height:0}
+.tvbar .tvwait{margin:0 0 0 auto}
+/* countdown bar above trivia: it sits above the card */
+#tvBar{position:relative;overflow:hidden;padding:.55em .8em;border:1px solid var(--accent);border-radius:var(--radius);background:var(--surface);text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+#tvBar{margin-top:3rem}
+#tvBar[hidden]{display:none}
+#tvBar i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--accent) 30%,transparent);transition:width .25s linear}
+#tvBar span{position:relative}
+
+@media (pointer:coarse),(max-width:820px){#tvBar{display:none}}
+ /* one soft snap per second: quick, with a small settle */
+
+/* All-tab routes: one see-through arrow per player, in their color (pc0..pc4), so the map stays readable under five of them */
+
+@keyframes podfade{from{opacity:0}}
+
+/* the name under each guessed airport on the All map */
+
+/* an award's meaning pops up above it on hover (on a phone, when its row is tapped) */
+
+/* the last game, under the Ready / Leave buttons (one card, no drop-down) */
+
+/* ---- Flat and quiet: the code is the headline, settings are underlined tabs, players are hairline rows with a status word,
+   one strong button (Ready) and plain-text secondary actions. Boxes only where something needs one (the map, trivia). */
+
+/* the last game: no card, the map is the only box */
+
+ /* as wide as the name, so "you" sits right after it */
+
+ /* phones: the tabs stay on one line (and scroll sideways if a screen is very narrow) */
+/* between rounds: the guesses fade as the map pulls back out, the answer fades last; the next round's answer fades in */
+
+ /* no fill: a held animation would block the fade-out transition */@keyframes rfade{from{opacity:0}}
+/* the round tabs' underline: one bar that slides to the round on show, with a slight overshoot */
+
+/* ==== Flat and quiet, across the site: hairline rows instead of cards, text links for secondary actions, one solid button per screen,
+   boxes only for the map and the few things that need a frame. Placed last so it wins over the older card styles above. ==== */
+/* main menu: each choice is a row with a chevron; the section labels stay */
+#menu .msec button,#menu #customBtn,#menu #nearBtn,#menu #listBtn{display:block;position:relative;width:16em;margin:0 auto;padding:.8em 1.6em .8em .2em;border:0;border-bottom:1px solid var(--border);border-radius:0;background:none;box-shadow:none;color:var(--text);font-weight:600;text-align:left}
+#menu .msec button::after{content:"›";position:absolute;right:.3em;top:50%;transform:translateY(-50%);font-size:1.3em;font-weight:400;color:var(--muted);transition:transform .15s,color .15s}
+#menu .msec button:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 6%,transparent);border-color:var(--border);filter:none}
+#menu .msec button:hover:not(:disabled)::after{color:var(--accent);transform:translate(3px,-50%)}
+#menu .msec button small{color:var(--muted);font-size:.85em}
+#menu .msec button.done{box-shadow:none;border-color:var(--border)}
+#menu #customBtn{color:var(--text);font-weight:600}
+#menu .msec .lbl{margin-bottom:.2em}
+/* join by code: a quiet field with Join as an amber text button */
+#menu #joinrow{margin:.2em auto .4em;border-bottom:1px solid var(--field)}
+#menu #joinrow input{border:0;border-radius:0;background:none;padding-left:.2em}
+#menu #joinrow input:focus{border:0;background:none}
+#menu #joinrow:focus-within{border-bottom-color:var(--accent)}
+#menu #joinrow button{padding:.6em .4em;border:0;border-radius:0;background:none;color:var(--accent);font-weight:700}
+#menu #joinrow button::after{content:none}
+/* the game: the map is the one framed thing; the airports, guesses and clues sit on the page */
+#board #menuBack{padding:.3em 0;border:0;background:none;text-align:left;color:var(--muted)}
+#board #menuBack::before{content:"‹ "}
+#board #menuBack:hover:not(:disabled){background:none;color:var(--text)}
+#board #flap{border:0;background:none}
+#board #guesses,#board #cluebox{padding:.2em 0;border:0;border-radius:0;background:none}
+#board #guesses div,#board #cluebox div{margin:0;padding:.5em .2em;border:0;border-bottom:1px solid var(--border);border-radius:0;background:none}
+#board #guesses div:last-child,#board #cluebox div:last-child{border-bottom:0}
+#game #f{border:0;background:none;box-shadow:none}
+#game #f #skip,#game #f #giveup:not(.armed){padding:.2em .1em;border:0;background:none;box-shadow:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+#game #f #skip:hover:not(:disabled){color:var(--text)}
+#game #f #giveup:not(.armed):hover:not(:disabled){color:var(--bad);background:none}
+/* results: no card around them; Play again is the solid button, the rest are text links */
+#game #endbtns #again,#game #endbtns #share{border:0;background:none;box-shadow:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+#game #endbtns #again:hover,#game #endbtns #share:hover{color:var(--text);filter:none}
+/* after the daily the other way round: Main Menu is the solid button, in the middle, and play again is a text link */
+#game:has(#stats.daily) #endbtns #again{background:var(--accent);color:var(--on-accent);border:2px solid var(--accent);text-decoration:none;font-weight:700}
+#game:has(#stats.daily) #endbtns #again:hover{color:var(--on-accent);filter:brightness(1.1)}
+#game:has(#stats.daily) #endbtns #replay{border:0;background:none;box-shadow:none;color:var(--muted)}
+#game:has(#stats.daily) #endbtns #replay:hover{color:var(--text);filter:none}
+@media (max-width:820px){#menu .msec button,#menu #customBtn,#menu #nearBtn,#menu #listBtn,#menu #joinrow{width:100%}}
+#game #endbtns button{white-space:nowrap}
+/* results buttons are an icon with its words: share is from Iconoir (MIT licence, https://iconoir.com), home and play again are drawn to match the owner's pictures. */
+#game #endbtns{display:flex;flex-direction:column;align-items:stretch;gap:.35rem}
+#game #endbtns button:not([hidden]){display:flex;flex:none;align-items:center;justify-content:flex-start;gap:.7rem;width:100%;min-height:2.6rem;margin:0;padding:.35rem .7rem;font-size:.95rem;text-align:left;text-decoration:none}
+#game #endbtns button::before{content:"";flex:none;width:1.35rem;height:1.35rem;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+/* phones: they stay stacked, under the airports */
+@media (max-width:820px){#endbtns{order:1;width:100%}}
+#endbtns #share{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.5'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M18%2022C19.6569%2022%2021%2020.6569%2021%2019C21%2017.3431%2019.6569%2016%2018%2016C16.3431%2016%2015%2017.3431%2015%2019C15%2020.6569%2016.3431%2022%2018%2022Z'%2F%3E%3Cpath%20d%3D'M18%208C19.6569%208%2021%206.65685%2021%205C21%203.34315%2019.6569%202%2018%202C16.3431%202%2015%203.34315%2015%205C15%206.65685%2016.3431%208%2018%208Z'%2F%3E%3Cpath%20d%3D'M6%2015C7.65685%2015%209%2013.6569%209%2012C9%2010.3431%207.65685%209%206%209C4.34315%209%203%2010.3431%203%2012C3%2013.6569%204.34315%2015%206%2015Z'%2F%3E%3Cpath%20d%3D'M15.5%206.5L8.5%2010.5'%2F%3E%3Cpath%20d%3D'M8.5%2013.5L15.5%2017.5'%2F%3E%3C%2Fsvg%3E")}
+#endbtns #again{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M17%2021H7C4.8%2021%203%2019.2%203%2017V10.7C3%209.3%203.7%208%204.9%207.3L9.9%204.3C11.2%203.5%2012.8%203.5%2014.1%204.3L19.1%207.3C20.3%208%2021%209.3%2021%2010.7V17C21%2019.2%2019.2%2021%2017%2021Z'%2F%3E%3Cpath%20d%3D'M9%2013H15'%2F%3E%3Cpath%20d%3D'M9%2017H15'%2F%3E%3C%2Fsvg%3E")}
+#endbtns #replay{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%2021C16.97%2021%2021%2016.97%2021%2012C21%209.5%2020%207.3%2018.4%205.7'%2F%3E%3Cpath%20d%3D'M19.4%202.6V6.6H15.4'%2F%3E%3Cpath%20d%3D'M12.4%203H11.4'%2F%3E%3Cpath%20d%3D'M8.3%203.8C7.7%204.1%207.1%204.4%206.6%204.8'%2F%3E%3Cpath%20d%3D'M4.4%207.3C4.1%207.8%203.8%208.4%203.6%209'%2F%3E%3Cpath%20d%3D'M3.1%2011.6V12.4'%2F%3E%3Cpath%20d%3D'M3.6%2015C3.8%2015.6%204.1%2016.2%204.4%2016.7'%2F%3E%3Cpath%20d%3D'M6.6%2019.2C7.1%2019.6%207.7%2019.9%208.3%2020.2'%2F%3E%3Cpath%20d%3D'M10%208.5L15.8%2012L10%2015.5Z'%2F%3E%3C%2Fsvg%3E")}
+@media (max-width:820px){#menu .msec .lbl{width:100%;margin-left:0;margin-right:0;padding-left:.2em;text-align:left}} /* phones: the section labels line up with their rows */
+/* wide screens: Friends on the left, the dailies in the middle, Practice on the right (phones keep the page order: Daily first) */
+@media (min-width:900px){#menu #msFriends{order:-1}} /* (900px: where the three columns sit side by side) */
+/* Daily is the main thing on the menu: bigger rows, brighter label, and the chevrons already amber */
+#menu #msDaily .lbl{font-size:1.1em}
+#menu #msDaily button{font-size:1.12em;padding-top:.95em;padding-bottom:.95em}
+#menu #msDaily button::after{color:var(--accent)}
+#menu #msDaily button:first-of-type{background:color-mix(in srgb,var(--accent) 7%,transparent);box-shadow:inset 2px 0 0 var(--accent);padding-left:.6em}
+/* one daily: a single big button */
+#menu #msDaily button[data-m]{font-size:1.25em;padding:1.1em 1.6em 1.1em .7em}
+#round:empty{display:none} /* an empty round counter still took a flex gap, pushing the logo off-center */
+@keyframes hfade{from{opacity:0}}
+/* ==== 1v1 duel: you | the airport | your opponent ==== */
+#duel{width:min(1100px,100%);margin:0 auto}
+#duTop{display:flex;align-items:center;justify-content:space-between;gap:1em;margin-bottom:.5em}
+#duTop #duBack{padding:.3em 0;border:0;background:none;box-shadow:none;color:var(--muted);font-weight:500}
+#duTop #duBack::before{content:"‹ "}
+#duTop #duBack:hover:not(:disabled){color:var(--text);background:none;filter:none}
+#duRound{color:var(--muted);font-size:.9em}
+#duTime{min-width:3em;text-align:right;font:700 1.1em ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+#duTime.low{color:var(--bad)}
+/* the round clock: drains over the minute; the three marks are when the clues unlock */
+#duClock{position:relative;height:14px;margin-bottom:.6em;border-radius:7px;background:var(--surface-2);overflow:hidden}
+#duClock i{position:absolute;inset:0 auto 0 0;width:0;background:var(--amber);border-radius:7px}
+#duClock::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(16.67% - 1px),var(--bg) 0 calc(16.67% + 1px),transparent 0 calc(25% - 1px),var(--bg) 0 calc(25% + 1px),transparent 0 calc(41.67% - 1px),var(--bg) 0 calc(41.67% + 1px),transparent 0 calc(50% - 1px),var(--bg) 0 calc(50% + 1px),transparent 0 calc(66.67% - 1px),var(--bg) 0 calc(66.67% + 1px),transparent 0 calc(83.33% - 1px),var(--bg) 0 calc(83.33% + 1px),transparent 0)} /* marks where the draining bar's end is as each clue appears: right to left, the state at 10 s, a letter at 20 s, the city at 30 s, a letter at 35 s, the name at 45 s, the last letter at 50 s */
+#duBoard{display:grid;grid-template-columns:minmax(9em,1fr) minmax(0,2.6fr) minmax(9em,1fr);gap:1.4em;align-items:start}
+.duSide{display:flex;flex-direction:column;align-items:center;gap:.5em;min-width:0;transition:opacity .3s}
+.duSide.off{opacity:.45}
+.duIcon{display:grid;place-items:center;width:6rem;height:6rem;border-radius:50%;background:var(--pc,var(--border));color:var(--ink-0);font-size:2.6rem;font-weight:800;line-height:1}
+.duIcon.ping{animation:duping .5s ease-out}
+@keyframes duping{40%{transform:scale(1.12);box-shadow:0 0 0 10px color-mix(in srgb,var(--pc) 30%,transparent)}}
+.duName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.duGs{width:100%;margin:.4em 0 0;padding:0;list-style:none;font-family:ui-monospace,Consolas,monospace;font-size:.85em}
+.duGs li{padding:.45em .2em;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap}
+.duGs li.new{animation:podfade .4s}
+.duGs li.ok,.duOk{color:var(--ok);font-weight:700}
+.duGs .gc{font-weight:700}
+.duGs .gh.hot{color:var(--orange)}.duGs .gh.cold{color:#7cb7ff}
+#duStage{position:relative}
+#duMap{aspect-ratio:16/10;border-radius:var(--radius);overflow:hidden;background:var(--surface-2)}
+#duWait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6em;border:1px dashed var(--border);border-radius:var(--radius)}
+#duWait p{margin:0;color:var(--muted)}
+#duCode{font:800 2.6em ui-monospace,Consolas,monospace;letter-spacing:.25em;color:var(--amber)}
+/* the banner over the map: the countdown, who got it, the final result */
+#duBanner{position:absolute;inset:0;z-index:2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:.2em;border-radius:var(--radius);background:color-mix(in srgb,var(--bg) 80%,transparent);text-align:center;pointer-events:none}
+#duBanner.show{display:flex;animation:podfade .3s}
+#duel:is([data-phase=quiz],[data-phase=cd]) #duStage{background:var(--surface-2);border-radius:var(--radius)} /* the map's place, without a map until the round starts */
+#duel:is([data-phase=quiz],[data-phase=cd]) #duGo{opacity:.5}
+#duBanner.cd{background:none} /* the ring sits on the plain grey of the map's place */
+.duTimer{display:grid;place-items:center;width:8.5em;height:8.5em;margin:.3em 0}
+.duTimer>*{grid-area:1/1}
+.duTimer svg{width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke:var(--amber);stroke-width:2.5}
+.duTimer circle{stroke-dasharray:1;animation:duRing 1s linear forwards}
+@keyframes duRing{to{stroke-dashoffset:1}}
+@media (prefers-reduced-motion:reduce){.duTimer circle{animation:none}}
+#duBanner .duBig{font:800 5em ui-monospace,Consolas,monospace;color:var(--amber);animation:hpop .3s}
+@keyframes hpop{from{transform:scale(1.6);opacity:0}}
+#duBanner .duWho{font-size:1.5em;font-weight:800}
+#duBanner .duWho.me{color:var(--ok)}#duBanner .duWho.opp{color:var(--bad)}
+#duBanner .duAns{font:800 2.4em ui-monospace,Consolas,monospace;letter-spacing:.12em}
+#duBanner small{color:var(--muted)}
+/* the answer box with its button attached */
+#duF{display:flex;margin:.9em auto 0;max-width:22em}
+#duF{border-radius:var(--radius)}
+#duF:has(#duG:focus){outline:2px solid var(--accent);outline-offset:2px} /* one ring around box and button together; on the box alone it cut across the button */
+#duF #duG:focus{outline:none}
+#duF #duG{flex:1;width:auto;min-width:0;border-radius:var(--radius) 0 0 var(--radius);border-right:0}
+#duF #duGo{position:relative;margin:0;border-radius:0 var(--radius) var(--radius) 0;overflow:hidden;min-width:6.5em}
+#duMsg{min-height:1.4em;margin-top:.3em;color:var(--bad);font-size:.85em;text-align:center}
+/* the locator map: borders, then the state filled in while it zooms toward the spot, then the dot and the full name */
+#duClues{margin:.5em auto 0;max-width:26em} /* under the answer box, never over the photo */
+#duClues[hidden]{display:none}
+#duLoc{display:block;width:100%;height:auto;border-radius:8px;background:var(--bg);overflow:hidden} 
+#duLoc .duLocAll{fill:none;stroke:var(--muted);stroke-width:1.4;stroke-linecap:round;opacity:.45} /* every airport */
+#duLoc .duLocBase{fill:none;stroke:var(--muted);stroke-width:.6;stroke-linejoin:round;stroke-linecap:round;opacity:.4}
+#duLoc .duLocState{fill:var(--amber);fill-opacity:0;stroke:var(--amber);stroke-width:.8;stroke-opacity:.7;stroke-linejoin:round;transition:fill-opacity .6s}
+#duLoc .duLocState.on{fill-opacity:.1}
+#duLoc .duLocDot{fill:var(--accent);opacity:0;transition:opacity .6s} /* the answer: a solid amber dot */
+#duLoc .duLocDot.on{opacity:1}
+#duClues .duLocName{min-height:0;margin-top:.3em;font-size:.85em;line-height:1.25;text-align:center;font-weight:700;opacity:0;transition:opacity .6s}
+#duClues .duLocName.on{opacity:1}
+@media (max-width:820px){
+  #duBoard{grid-template-columns:1fr 1fr;gap:.8em 1em}
+  #duMid{grid-column:1/-1;grid-row:2} /* phones: the two players side by side on top, the airport under them */
+  .duGs{max-height:6.6em;overflow-y:auto} /* the newest guesses (on top) stay in view */
+  .duIcon{width:3.6rem;height:3.6rem;font-size:1.6rem}
+}
+@media (prefers-reduced-motion:reduce){.duIcon.ping,.duGs li.new,#duBanner.show,#duBanner .duBig{animation:none}}
+/* ==== Duel, up to 5: points, the other players' column, the lock, the leaderboard ==== */
+.duPts{color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+#duMe .duPts{color:var(--amber);font-size:1.15em}
+#duOpps{display:flex;flex-direction:column;gap:.6em;min-width:0}
+.duOpp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.6em;align-items:start;padding:.5em .6em;border:1px solid var(--border);border-radius:10px;transition:opacity .3s,border-color .3s}
+.duOpp.off{opacity:.45}
+.duOpp.solved{border-color:var(--ok)}
+.duOpp .duIcon{width:2.6rem;height:2.6rem;font-size:1.2rem}
+.duOppInfo{min-width:0;text-align:left}
+.duOpp .duName{font-size:.95em}
+.duOpp .duName small{color:var(--muted);font-weight:400}
+.duOpp .duPts{font-size:.85em}
+.duOpp .duGs{margin-top:.15em;font-size:.78em}
+.duOpp .duGs li{padding:.15em 0;border-bottom:0;text-align:left}
+.duNone{margin:.4em 0;color:var(--muted);text-align:center}
+/* the code hint: K _ _ _ as small tiles, letters flip in */
+#duHint{display:flex;justify-content:center;gap:.35em;margin-top:.7em}
+#duHint[hidden]{display:none}
+#duHint span{display:grid;place-items:center;width:1.9em;height:2.2em;border-radius:6px;background:var(--surface-2);font:800 1.15em ui-monospace,Consolas,monospace;color:var(--amber)}
+#duHint span.blank{background:none;border:1px dashed var(--border)}
+#duHint span.pop{animation:tileflip .35s ease-out}
+/* misses on the mini map: rings in the player's color, each with an arrow toward the answer */
+#duLoc .duLocGs path{fill:none;stroke:var(--pc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#duLoc .duLocGs circle{fill:var(--bg);stroke:var(--pc)}
+#duClues .duLocName b{display:block}
+#duClues .duLocName span{color:var(--muted);font-weight:600}
+#duDone{display:flex;flex-direction:column;align-items:center;gap:.2em;margin-top:.9em;font-size:1.05em}
+#duDone[hidden]{display:none}
+#duDone span{color:var(--muted);font-size:.9em}
+/* the lock: a second try within 3 s turns the button red with a countdown, and the box shakes */
+#duF #duGo.locked{background:var(--bad);border-color:var(--bad);color:var(--ink-0);font-variant-numeric:tabular-nums}
+#duF.shake{animation:dushake .4s}
+#duF.shake #duG{border-color:var(--bad)}
+@keyframes dushake{15%,55%{transform:translateX(-7px)}35%,75%{transform:translateX(7px)}}
+#duMsg{font-weight:700}
+#duWaitBtns{display:flex;gap:.6em;flex-wrap:wrap;justify-content:center}
+#duWaitTxt{text-align:center}
+/* the answer and who got it, over the map between rounds */
+#duBanner .duGot{list-style:none;padding:0 .8em;max-width:100%;margin:.5em 0 0;display:grid;grid-template-columns:auto auto minmax(0,auto);gap:.3em .6em;align-items:center;text-align:left}
+#duBanner .duGot li{display:contents}
+#duBanner .duGot li>span{display:flex;flex-wrap:wrap;gap:.2em .6em;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
+#duBanner .duGot em{font-style:normal;font-weight:800;color:var(--ok)}
+#duBanner .duGot i{width:.6em;height:.6em;border-radius:50%;background:var(--pc)}
+/* the leaderboard at the end */
+:is(#duPod,#qzPod){display:flex;justify-content:center;align-items:flex-end;gap:.5em;min-height:14em;margin:0 0 .8em;padding:0;list-style:none;text-align:center}
+:is(#duPod,#qzPod) li{order:2;flex:0 1 32%;min-width:0;--h:8em;--d:1.4s} /* first in the middle; third rises first, the winner last */
+:is(#duPod,#qzPod) li:nth-child(2){order:1;--h:5.8em;--d:.8s}:is(#duPod,#qzPod) li:nth-child(3){order:3;--h:4.2em;--d:.2s}
+.duPodWho{display:flex;flex-direction:column;align-items:center;gap:.2em;margin-bottom:.4em;animation:podfade .4s calc(var(--d) + .5s) backwards}
+.duPodWho .duIcon{width:2.6rem;height:2.6rem;font-size:1.2rem}
+.duPodWho .duRName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.duPodWho .duRName small{color:var(--muted);font-weight:400}
+.duPodWho .duRTot{font:800 1.2em ui-monospace,Consolas,monospace;color:var(--amber)}
+.duStep{height:var(--h);overflow:hidden;box-sizing:border-box;padding:.2em .5em;border:1px solid var(--border);border-bottom:0;border-radius:8px 8px 0 0;background:color-mix(in srgb,var(--text) 8%,transparent);font-size:1rem;font-weight:800;color:var(--muted);animation:podRise .7s var(--d) cubic-bezier(.2,1.4,.4,1) backwards}
+:is(#duPod,#qzPod) li.win .duStep{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--amber)}
+@keyframes podRise{from{height:0;padding-block:0;opacity:0}}
+#duRanks{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));column-gap:1em;margin:0 0 .5em;padding:0;list-style:none;text-align:left}
+#duRanks li{display:grid;grid-template-columns:1.6em auto minmax(0,1fr) auto;gap:.6em;align-items:center;padding:.2em .4em;border-bottom:1px solid var(--border);animation:podfade .4s backwards}
+#duRanks li{animation-delay:2.1s}#duRanks li:nth-child(2){animation-delay:2.25s} /* the rest follow the podium */
+#duRanks li.win{border-radius:8px;background:color-mix(in srgb,var(--amber) 12%,transparent)}
+#duRanks .duIcon{width:1.5rem;height:1.5rem;font-size:.8rem;margin:0}
+#duRanks .duRank{font-weight:800;color:var(--muted);text-align:center}
+#duRanks li.win .duRank{color:var(--amber)}
+#duRanks .duRName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#duRanks .duRName small{color:var(--muted);font-weight:400}
+#duRanks li.me .duRName{font-weight:800}
+#duRanks .duRTot{min-width:3.4em;font:800 1.2em ui-monospace,Consolas,monospace;color:var(--amber);text-align:right}
+#duBoardBtns{display:flex;flex-wrap:wrap;gap:.6em;justify-content:center}
+#duBoardBtns button{width:auto;margin:0}
+/* the final standings, in the map's place */
+#duel[data-phase=over] #duStage{display:grid;grid-template-columns:minmax(0,1fr);background:var(--surface-2);border-radius:var(--radius)}
+#duel[data-phase=over] #duMap{visibility:hidden!important}
+#duel[data-phase=over] :is(#duClock,#duClues){visibility:hidden}
+#duFinal{display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding:.5em 1em;text-align:center}
+#duFinal[hidden]{display:none}
+#duFinal>p{margin:0;font-size:1.2rem}
+#duPod{min-height:0;margin-bottom:.5em;font-size:.85em}
+#duPod li:nth-child(1){--h:3.8em}#duPod li:nth-child(2){--h:2.8em}#duPod li:nth-child(3){--h:2em}
+#duPod .duPodWho{margin-bottom:.25em;gap:.1em}
+@media (prefers-reduced-motion:reduce){#duF.shake,#duRanks li,.duPodWho,.duStep{animation:none}}
+/* everyone's misses on the mini map; the five labelled airports it zooms to at 30 s */
+#duLoc .duLocGs .opp{opacity:.75}
+#duLoc .duLocNear circle{fill:var(--bg);stroke:var(--text)}
+#duLoc .duLocNear path{fill:none;stroke:var(--muted);stroke-width:1;vector-effect:non-scaling-stroke} /* from a ring to a label that had to move away */
+#duLoc .duLocNear .ans path{stroke:var(--accent)}
+#duLoc .duLocNear text{fill:var(--text);font-family:inherit;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-linejoin:round}
+#duLoc .duLocNear .ans circle{fill:var(--accent);stroke:var(--accent)}#duLoc .duLocNear .ans text{fill:var(--accent)}
+#duLoc .duLocNear g{animation:hfade .35s .3s backwards}
+/* reactions: small buttons under your points; the emoji floats up from the sender's icon */
+#duReact{display:flex;justify-content:center;gap:.1em}
+#duReact button{min-height:0;padding:.15em .3em;border:0;background:none;box-shadow:none;font-size:1.15em;line-height:1;transition:transform .12s}
+#duReact button:hover:not(:disabled){background:none;transform:scale(1.25);filter:none}
+#duReact button:active{transform:scale(.9)}
+.duPop{position:fixed;z-index:50;font-size:1.9rem;pointer-events:none;animation:dupop 1.6s ease-out forwards}
+@keyframes dupop{0%{transform:translate(-50%,0) scale(.4);opacity:0}15%{transform:translate(-50%,-.5em) scale(1.2);opacity:1}100%{transform:translate(-50%,-2.6em) scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){#duLoc .duLocNear g{animation:none}.duPop{animation-duration:.01s}}
+/* the answer row: text box, Guess, then Skip over Give up as icons (Iconoir, MIT licence), all one height. The words stay in the buttons, at size 0, as their names. */
+#game #f{--row:4.2rem;flex-wrap:nowrap;align-items:flex-start;gap:.6rem}
+#game #f #gwrap{align-self:flex-start}#game #f #gwrap input{height:var(--row);align-self:stretch}
+#game #f #acts{display:grid;flex:none;width:auto;height:var(--row);grid-template-columns:6.4rem 2.8rem;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:.3rem .5rem}
+#game #f #acts #go{grid-column:1;grid-row:1/3;width:100%;height:100%;min-height:0;margin:0;padding:0}
+#game #f #acts #skip{grid-column:2;grid-row:1}#game #f #acts #giveup{grid-column:2;grid-row:2}
+#game #f #acts #skip,#game #f #acts #giveup{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;margin:0;padding:0;border:1px solid var(--border);font-size:0;line-height:1;text-decoration:none}
+#game #f #acts #skip::before,#game #f #acts #giveup::before{content:"";width:1.3rem;height:1.3rem;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+#game #f #acts #giveup .lbl{display:none}
+/* a first press on the flag arms it: it turns red and asks */
+#game #f #acts #giveup.armed{border-color:var(--bad)}#game #f #acts #giveup.armed::before{content:"Sure?";width:auto;height:auto;background:none;-webkit-mask:none;mask:none;font-size:.75rem;font-weight:700}
+#f #skip{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.8'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M7.90039%208.07954C7.90039%203.30678%2015.4004%203.30682%2015.4004%208.07955C15.4004%2011.4886%2011.9913%2010.8067%2011.9913%2014.8976'%2F%3E%3Cpath%20d%3D'M12%2019.01L12.01%2018.9989'%2F%3E%3C%2Fsvg%3E")}
+#f #giveup{--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'1.8'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M18%207V17'%2F%3E%3Cpath%20d%3D'M6.97179%205.2672C6.57832%204.95657%206%205.23682%206%205.73813V18.2619C6%2018.7632%206.57832%2019.0434%206.97179%2018.7328L14.9035%2012.4709C15.2078%2012.2307%2015.2078%2011.7693%2014.9035%2011.5291L6.97179%205.2672Z'%2F%3E%3C%2Fsvg%3E")}
+@media (max-width:820px){#game #f{--row:6rem}#game #f #acts{grid-template-columns:6rem 3rem}} /* phones: a taller row, so both icon buttons stay big enough to tap */
+/* the way back to the menu: a house in the top left corner, where people look for it. Hidden after a game, when the Home button is there instead. */
+#game #board #menuBack{position:absolute;top:1.3rem;left:.5rem;z-index:5;display:flex;align-items:center;justify-content:center;width:2.4rem;height:2.4rem;min-height:0;margin:0;padding:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--muted);font-size:0;--ico:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%23000'%20stroke-width%3D'2'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M17%2021H7C4.8%2021%203%2019.2%203%2017V10.7C3%209.3%203.7%208%204.9%207.3L9.9%204.3C11.2%203.5%2012.8%203.5%2014.1%204.3L19.1%207.3C20.3%208%2021%209.3%2021%2010.7V17C21%2019.2%2019.2%2021%2017%2021Z'%2F%3E%3Cpath%20d%3D'M9%2013H15'%2F%3E%3Cpath%20d%3D'M9%2017H15'%2F%3E%3C%2Fsvg%3E")}
+#game #board #menuBack::before{content:"";width:1.4rem;height:1.4rem;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+#game #board #menuBack:hover:not(:disabled){color:var(--text);background:var(--surface-2)}
+#game #board.over #menuBack{display:none}
+#board #flap{grid-row:1/3}
+@media (max-width:820px){#game #board #menuBack{left:.25rem;width:2.25rem;height:2.25rem}main:has(#game:not([hidden])) h1{padding-left:2.6rem}}
+#round{display:none} /* no game name beside the logo */
+#game #board #guesses b,#game #board #cluebox b,#game #board #guesses div,#game #board #cluebox div{text-align:left;justify-content:flex-start;align-self:stretch} /* guesses and clues line up on the left */
+#game #board #guesses,#game #board #cluebox{text-align:left}
+#game #board #guesses b,#game #board #cluebox b{display:block;flex:none;width:100%;grid-column:1/-1;font-size:1.2rem;font-weight:800;letter-spacing:.06em;margin-bottom:.15rem} /* the two headings: large and easy to find */
+#game #board #menuBack{display:none} /* the logo leads home instead */
+main:has(#game:not([hidden])) h1{padding-left:0;cursor:pointer}
+#phone{display:none}
+@media (pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:500px){body>*{display:none!important}body>#phone{display:block!important;margin:30vh auto 0;padding:0 1.5rem;text-align:center}} /* phones: not ready yet */
+main:has(#game:not([hidden])) h1.top svg{width:260px;max-width:80vw} /* logo sized to the game layout */
+main:has(#game:not([hidden])) h1.top{margin:.2rem 0 .6rem;cursor:auto}
+/* region clue: map button and its popup */
+#game #board #cluebox .regbtn{display:inline-block;width:1.9rem;height:1.9rem;min-height:0;margin:0 0 0 .5rem;padding:0;vertical-align:middle;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--muted);--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 19l-5.21 1.737A.6.6 0 013 20.167V5.432a.6.6 0 01.41-.569L9 3m0 16l6 2M9 19V3m6 18l5.59-1.863a.6.6 0 00.41-.57V3.833a.6.6 0 00-.79-.57L15 5m0 16V5m0 0L9 3'/%3E%3C/svg%3E")}
+#game #board #cluebox .regbtn::before{content:"";display:block;width:1.2rem;height:1.2rem;margin:auto;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+#game #board #cluebox .regbtn:hover{color:var(--accent);background:var(--surface-2)}
+#regDlg{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:1.2em 1.4em;width:min(40em,92vw)}
+#regDlg::backdrop{background:rgba(0,0,0,.6)}
+#regDlg svg{display:block;width:100%;height:auto;margin-top:1.8rem} /* room for the × */
+.smap path{fill:var(--bg);stroke:color-mix(in srgb,var(--muted) 40%,var(--bg));stroke-width:1px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.smap path.on{fill:color-mix(in srgb,var(--amber) 10%,var(--bg));stroke:color-mix(in srgb,var(--amber) 70%,var(--bg));stroke-width:1.4px}.smap path.st{fill:color-mix(in srgb,var(--amber) 28%,var(--bg));stroke:var(--amber)}
+#regDlg .smap path:hover{fill:color-mix(in srgb,var(--text) 10%,var(--bg))}#regDlg .smap path.on:hover{fill:color-mix(in srgb,var(--amber) 40%,var(--bg))}
+.smap.wet{background:#123a5e;border-radius:6px}.smap path.land{fill:var(--bg);stroke:none}.smap path.lake{fill:#123a5e;stroke:none;pointer-events:none} /* water */
+.smap circle{fill:var(--text);stroke:var(--bg);stroke-width:2px;vector-effect:non-scaling-stroke;pointer-events:none}
+#regTip{position:fixed;z-index:1;pointer-events:none;white-space:nowrap;padding:.25em .6em;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);color:var(--text);font-size:.9rem}#regTip[hidden]{display:none}
+#regDlg #regClose{position:absolute;top:.4em;right:.4em;width:2.2rem;height:2.2rem;min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--muted);font-size:1.6rem;line-height:1}
+#regDlg #regClose:hover{color:var(--text);background:none}
+/* clue map in the Clues column, and the tiny map / text switch */
+#regTip{z-index:2}
+.smap{cursor:grab;touch-action:none;user-select:none}.smap:active{cursor:grabbing} /* drag to move, wheel to zoom */
+.zwrap{position:relative}
+.zbtns{position:absolute;right:0;bottom:0;display:flex;flex-direction:column;gap:.3rem}
+#regDlg .zbtns button{width:2.2rem;height:2.2rem;min-height:0;margin:0;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);box-shadow:none;color:var(--text);font-size:1.3rem;line-height:1}
+#regDlg .zbtns button:hover{color:var(--accent)}
+/* playing on a computer: the rounds take the left column; the satellite map has the top three quarters beside it, guesses and clues the quarter under it */
+@media (min-width:821px){
+#game #board:not(.over){grid-template-columns:13em 1fr;grid-template-rows:minmax(0,3fr) minmax(0,1fr);height:clamp(34rem,100vh - 13rem,46rem)} 
+#game #board:not(.over) #map{grid-column:2;grid-row:1}
+#game #board:not(.over) #flap{grid-column:1;grid-row:1/3;min-height:0;justify-content:space-evenly;padding:0}
+#game #board:not(.over) #col{grid-column:2;grid-row:2;flex-direction:row;gap:1rem;min-width:0;padding:.4rem .6rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+#game #board:not(.over) #guesses{flex:0 0 15em;min-height:0}
+#game #board:not(.over) #guesses b,#game #board:not(.over) #cluebox>b{font-size:.95rem;margin:0}
+#game #board:not(.over) #cluebox{flex:1;min-width:0;min-height:0}
+#game #board:not(.over) #flap .w{flex:1 0 auto;padding:.2em 0}
+#game #board:not(.over) #flap .w:not(.cur){font-size:.7em}
+#game #board:not(.over) #flap span{line-height:1.35em}
+#game #board:not(.over) #flap .nm{min-width:0;margin-top:.15em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis} /* a finished round: just its name, on one line */
+#game #board:not(.over) #flap .nm:empty,#game #board:not(.over) #flap .nm>:not([class^=st]){display:none} /* the streak line stays */
+#game #board:not(.over) #flap .nm>b{margin-top:.15em}
+#game #board:not(.over) #guesses,#game #board:not(.over) #cluebox{padding:0}
+#game #board:not(.over) #guesses div,#game #board:not(.over) #cluebox>div{padding:.1em .2em;font-size:.9rem}
+#game #board.nocol #col{display:none} /* no guesses-and-clues strip: the map takes the whole height */
+#game #board:not(.over).nocol{grid-template-rows:minmax(0,1fr)}#game #board:not(.over).nocol #flap{grid-row:1}
+#game #board:not(.over)~#f{margin-top:0;padding-top:.3em;padding-bottom:.3em;padding-left:14em} /* the answer row and the final choices sit under the map */
+#game #board:not(.over)~#choices{position:relative;left:7em;width:calc(min(90%,1000px) - 14em);margin-top:0;padding-top:.5em;padding-bottom:.5em}
+main:has(#game:not([hidden])) h1.top{padding-left:14rem} /* the logo sits over the middle of the map (13em column + 1em gap) */
+}
+.mapdots,#pull,#mapClue{display:none}
+/* the city and airport-name clues, on a black box at the top of the satellite map */
+@media (min-width:821px){
+  #game #board:not(.over) #mapClue:not([hidden]){display:block;grid-column:2;grid-row:1;align-self:start;justify-self:center;z-index:3;max-width:calc(100% - 1.2rem);margin-top:.6rem;padding:.35rem .9rem;background:#000;color:#fff;border:1.5px solid var(--amber);border-radius:6px;text-align:center;font-weight:700;pointer-events:none}
+/* the pull-out after a miss: our own map over the satellite one, under the guess arrows; the script fades and zooms it frame by frame */
+  #game #board:not(.over) #pull{display:block;grid-column:2;grid-row:1;min-width:0;min-height:0;z-index:1;overflow:hidden;border-radius:10px;background:var(--bg);opacity:0;visibility:hidden}
+  #game #board:not(.over) #pull.on{visibility:visible}
+  #game #board:not(.over) .mapdots{display:block;grid-column:2;grid-row:1;width:100%;height:100%;min-width:0;min-height:0;z-index:2;overflow:hidden;pointer-events:none;cursor:auto} /* lies over the satellite map */
+}
+#pull .smap{width:100%;height:100%}#pull .smap path{vector-effect:non-scaling-stroke}
+#map{overflow:hidden}
+/* On the satellite photo (both classes, to outrank the .smap rules below): a solid line as thick as the arrow's shaft, no dot on a floating guess, and a hard black edge (no blur) to lift it off the picture */
+.smap.mapdots .gp{filter:drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000)}
+.smap.mapdots .gp{transition:opacity .35s} /* the arrows arrive once the view has pulled out */
+/* the airport, once pulled out: the site's target icon, trimmed round, so it can't be taken for one of the guesses' solid dots */
+.smap.mapdots .here{clip-path:circle(47%);filter:drop-shadow(0 0 2px #000)}
+.smap.mapdots .gp line{stroke-width:7px}.smap.mapdots .gp.off circle{display:none}.smap.mapdots .gp path.gar{stroke:none}
+/* a guess on the clue map: a dot where it is, an arrow from it toward the answer, its code under it; orange is hot, blue is cold */
+.smap .gp{color:#58a6ff;pointer-events:none}.smap .gp.hot{color:var(--orange)}
+.smap .gp line{display:none;stroke:currentColor;stroke-width:2px;vector-effect:non-scaling-stroke}.smap .gp.off line{display:inline}.smap .gp.dot path.gar{display:none} /* held at the edge: the line runs off toward its real place */
+.smap .gp circle{fill:currentColor;stroke:var(--bg);stroke-width:1.5px}
+.smap .gp path.gar{fill:currentColor;stroke:var(--bg);stroke-width:1px;vector-effect:non-scaling-stroke}
+.smap .gp rect{fill:#000;stroke:currentColor;stroke-width:1.5px}.smap .gp text{fill:#fff;text-anchor:middle;font:700 11px ui-monospace,Consolas,monospace}.smap .gp tspan.sub{font-weight:400;font-size:9px} /* name tag: code, distance under it */
+/* the setup popups (Zip Code Game, Custom Game, Custom List): one box with title and ×, a line of help, the fields and a full-width Start;
+   under it, once there is something to show, a second box of the same width with a map and the airports */
+:is(#near,#custom,#listDlg){width:fit-content;max-width:96vw;max-height:96vh;padding:0;border:0;background:transparent;box-shadow:none;color:var(--text);text-align:left}
+:is(#near,#custom,#listDlg)[open]{display:flex;flex-direction:column;gap:.75rem}
+:is(#near,#custom,#listDlg)::backdrop{background:rgba(0,0,0,.6)}
+#listDlg:has(#listSide[hidden]){overflow:visible} /* room for the search predictions to hang below the box */
+:is(#near,#custom,#listDlg) :is(.popMain,.popSide){box-sizing:border-box;flex:none;width:min(36rem,94vw);padding:1.25rem 1.5rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+:is(#near,#custom,#listDlg) .popMain{position:relative;z-index:1}
+:is(#near,#custom,#listDlg) :is(.popSide,.popMap)[hidden]{display:none}
+:is(#near,#custom,#listDlg) .popMain>p{margin:0;padding-right:2.5rem;text-align:left;font-size:1.3rem;line-height:1.4}
+:is(#near,#custom,#listDlg) .popHow{display:block;margin:.3rem 0 .9rem;color:var(--muted);font-size:.95rem;line-height:1.5}
+:is(#near,#custom,#listDlg) .popErr{margin:.6rem 0 0;min-height:0;color:var(--bad);font-size:.9rem;text-align:left}:is(#near,#custom,#listDlg) .popErr:empty{display:none}
+:is(#near,#custom,#listDlg) .popGo{display:block;width:100%;min-height:3rem;margin:.9rem 0 0;font-size:1.05rem}
+:is(#near,#custom,#listDlg) .popX{position:absolute;top:.9rem;right:1rem;width:2.5rem;min-width:44px;height:2.5rem;min-height:0;margin:0;padding:0;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--muted);font-size:1.6rem;line-height:1}
+:is(#near,#custom,#listDlg) .popX:hover{color:var(--text);background:var(--surface-2)}
+:is(#near,#custom,#listDlg) .popMap{height:min(14rem,28vh);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+:is(#near,#custom,#listDlg) .popTop{display:flex;align-items:center;gap:.4rem;margin:.75rem 0 .5rem}:is(#near,#custom,#listDlg) .popTop b{margin-right:auto;font-size:.9rem}
+:is(#near,#custom,#listDlg) .popTop button{min-height:0;margin:0;padding:.3rem .55rem;font-size:.8rem;color:var(--text);background:var(--surface-2);border:1px solid var(--border)}
+:is(#near,#custom,#listDlg) :is(.popList,#lbChips){display:grid;grid-template-columns:repeat(auto-fill,minmax(6rem,1fr));gap:.4rem;max-height:max(8.5rem,calc(96vh - 38rem));margin:0;padding:2px;overflow:auto} /* all the height the window has left */
+:is(#near,#custom,#listDlg) :is(.popList button.air,#lbChips .chip){position:relative;display:flex;flex-direction:column;align-items:center;gap:.1rem;min-width:0;min-height:0;margin:0;padding:.4rem .3rem;font-size:.85rem;line-height:1.2;color:var(--dim);background:var(--surface-2);border:1px solid var(--border);box-shadow:none}
+:is(#near,#custom,#listDlg) :is(.popList button.air,#lbChips .chip) b{font-family:ui-monospace,Consolas,monospace}
+:is(#near,#custom,#listDlg) :is(.popList button.air,#lbChips .chip) small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.75rem;font-weight:500}
+:is(#near,#custom,#listDlg) :is(.popList button.air.on,#lbChips .chip){color:var(--text);background:color-mix(in srgb,var(--accent) 16%,var(--surface-2));border-color:var(--accent)}
+:is(#near,#custom,#listDlg) :is(.popList button.air.on,#lbChips .chip) b{color:var(--accent)}:is(#near,#custom,#listDlg) :is(.popList button.air.on,#lbChips .chip) small{color:var(--muted)}
+#listDlg #lbChips .chip i{position:absolute;top:.15rem;right:.3rem;font-size:.65rem}
+/* the fields */
+#nearRow{display:flex;gap:.75rem}
+#near #zip,#near #miles{box-sizing:border-box;height:3rem;margin:0;font-size:1.05rem;text-align:left}
+#near #zip{flex:1;width:auto;min-width:0;padding:0 .875rem}
+#near #zip,#near #zip::placeholder{text-transform:none;letter-spacing:normal;font-family:inherit} /* ordinary text, not the spaced code style */
+#near #miles{flex:0 0 7rem;padding:0 .625rem}
+#custom #opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+#custom #opts label{display:flex;flex-direction:column;align-items:stretch;gap:.3rem;margin:0;color:var(--muted);font-size:.85rem;text-align:left}
+#custom #opts select{box-sizing:border-box;width:100%;height:3rem;margin:0;padding:0 .625rem;font-size:1rem}
+#listDlg #lbList.menu{display:grid;grid-template-columns:minmax(0,1fr) 12rem;gap:1.25rem 1rem;margin:0;padding:0;border:0;background:none}
+#listDlg #lbFindBox{grid-area:1/1}#listDlg #lbListFmtRow{grid-area:1/2;display:block;margin:0}#listDlg #lbListFmtRow label{display:block;margin:0}
+#listDlg #lbFind,#listDlg #lbListFmt{box-sizing:border-box;width:100%;height:3rem;margin:0;font-size:1rem}
+#listDlg #lbListBtns{grid-area:2/1/3/3;gap:.75rem;margin:0}#listDlg .popGo{margin-top:1.25rem}#listDlg #lbListMsg{grid-area:3/1/4/3;margin:0}
+#custom #opts{margin:0;padding:0;border:0;background:none;box-shadow:none;width:auto;max-width:none} /* plain fields inside the popup, no panel of their own */
+#listDlg #lbFind{padding:0 .875rem;text-align:left} /* left, like the other popup fields */
+/* the trivia leaderboard, under the winner */
+.tvboard{list-style:none;margin:.6em 0 0;padding:0;text-align:left;font-size:.9em}
+.tvboard li{display:grid;grid-template-columns:1.5em minmax(0,1fr) auto;gap:.5em;padding:.35em .2em;border-top:1px solid var(--border)}
+.tvboard li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tvboard li.me b{text-decoration:underline;text-underline-offset:3px}.tvboard li.win{color:var(--accent)}
+/* the ? button when the player seems stuck */
+#game #f #acts #skip.nudge{position:relative;overflow:visible;border-color:var(--accent);color:var(--accent);animation:clue-nudge 1.4s ease-in-out infinite}
+#game #f #acts #skip.nudge::after{content:"Stuck? Get a clue";position:absolute;right:0;bottom:calc(100% + .5em);z-index:5;width:max-content;padding:.35em .7em;border-radius:6px;background:var(--accent);color:var(--bg);font-size:.8rem;font-weight:700;pointer-events:none}
+@keyframes clue-nudge{50%{box-shadow:0 0 14px 4px color-mix(in srgb,var(--accent) 65%,transparent)}}
+@media (prefers-reduced-motion:reduce){#game #f #acts #skip.nudge{animation:none;box-shadow:0 0 12px 3px color-mix(in srgb,var(--accent) 60%,transparent)}}
+
+/* the same trivia in a duel's waiting room, under the map's place */
+#duel #tvBar{margin-top:.8rem}#duel #tvBar:not([hidden])+#trivia{margin-top:.5rem!important}
+#duReact button{touch-action:none;user-select:none;-webkit-touch-callout:none} /* quick taps and long holds: no zoom, scroll, selection or menu */
+.duRing,.duSpark,.duBal{position:fixed;z-index:50;pointer-events:none;line-height:1}
+.duRing{box-sizing:border-box;border:4px solid var(--amber);border-radius:50%}
+.duSpark{font-size:1.5rem}
+.duBal{opacity:.4;filter:saturate(.45)} /* faded and muted, so the game stays readable behind them */
+
+/* sabotage: the button under your reactions, who holds one (on the countdown), and the clouds over everything */
+#duSabBtn{width:auto;min-height:0;margin:.4em 0 0;padding:.55em 1em;border:1px solid var(--amber);font-size:.9rem}
+#duSabBtn[hidden]{display:none}
+@media (max-width:820px){#duMe{position:relative}#duSabBtn{position:absolute;top:0;right:0;margin:0;max-width:7.5em;padding:.4em .5em;font-size:.75rem;line-height:1.2}} /* narrow: beside the icon, so it never pushes the answer box off screen */
+.duSabWho{display:flex;align-items:center;gap:.6em;margin-top:.3em;font-size:1.15em}
+.duSabWho .duIcon{width:2.4rem;height:2.4rem;font-size:1.1rem}
+/* the opening quiz: everything else about the duel steps aside */
+#duel[data-phase=quiz] #duStage{display:grid;grid-template-columns:minmax(0,1fr)} /* the quiz lies over the hidden map, and the box grows if it needs more room */
+#duStage>:is(#duMap,#duQuiz,#duFinal){grid-area:1/1;width:100%}
+#duQuiz{display:flex;flex-direction:column;justify-content:center;gap:.5em;box-sizing:border-box;padding:.6em 1em;text-align:center}
+#duQuiz[hidden]{display:none}
+.qzTop{display:flex;justify-content:space-between;color:var(--muted);font-weight:700}
+.qzBar{height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden}
+.qzBar i{display:block;height:100%;background:var(--amber)}
+#qzQ{margin:0;font-size:1.35em;line-height:1.3;text-wrap:balance}
+#qzOpts{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+#qzOpts button{min-height:2.7em;margin:0;padding:.25em .6em;font-size:1.15em;line-height:1.2;font-weight:800;background:var(--surface);color:var(--text);border:2px solid var(--g,rgba(127,127,127,.45));border-radius:12px} /* solid, so the sunburst never runs through the words */
+#qzOpts button:disabled{cursor:default;opacity:1}
+#qzOpts button:disabled:not(.picked,.right,.wrong){border-color:color-mix(in srgb,var(--g) 40%,transparent)} /* closed: the frame fades, the words stay clear */
+#qzOpts button.picked{opacity:1;border-color:var(--accent)}
+#qzOpts button.right{opacity:1;border-color:#1d7a43;background:#1d7a43;color:#fff}
+#qzOpts button.wrong{opacity:1;border-color:#b0332b;background:#b0332b;color:#fff}
+#qzNote{margin:0;min-height:1.5em;font-weight:700}
+#duQuiz.lead>:not(#qzQ){display:none}
+#duQuiz.top>:is(.qzTop,.qzBar,#qzOpts){display:none}
+#duQuiz.top #qzQ{font-size:1em}
+#duQuiz.top{gap:.2em;padding-block:.4em;animation:qzOut .8s 8.7s forwards}
+#duQuiz.top #qzNote{font-size:1.15em;color:var(--amber);animation:podfade .4s 4.3s backwards}
+#qzEnd{width:min(30em,100%);margin:0 auto;font-size:.85em}
+#qzEnd[hidden]{display:none}
+#qzPod{min-height:10em;margin-bottom:.2em}
+#qzPod li:nth-child(1){--h:4.4em}#qzPod li:nth-child(2){--h:3.2em}#qzPod li:nth-child(3){--h:2.3em} /* low steps, so the results fit the map's place */
+#qzPod li:nth-child(1){--d:3.1s}#qzPod li:nth-child(2){--d:1.7s}#qzPod li:nth-child(3){--d:.7s} /* third, second, then the winner */
+#qzPod small,#qzRest small{color:var(--muted)}
+.qzBolt{font-size:3.2em;line-height:1;animation:qzStrike .8s 4.2s backwards,qzGlow .5s 5s 3 alternate}
+#qzRest{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));column-gap:1em;list-style:none;margin:0;padding:0;text-align:left}
+#qzRest li{display:flex;align-items:center;gap:.7em;padding:.2em .4em;border-bottom:1px solid var(--border)}
+#qzRest .duRName{flex:1;font-weight:600}
+#qzRest .duIcon{width:1.5rem;height:1.5rem;font-size:.8rem;margin:0}
+/* a tie: level steps, the line saying who was faster, then the winner's step snaps up with a pop and a ring */
+#qzTie{margin:0;font-size:1em;font-weight:800;animation:podfade .6s 2.7s backwards}
+#qzTie[hidden]{display:none}
+#qzPod li.tied{position:relative;--h:5.5em;--d:1.7s}
+.duStep .qzWas,.duStep .qzNow{display:block}
+.duStep .qzNow{display:none}
+#qzPod li.tied .duStep{display:grid;align-content:start;justify-items:center}
+#qzPod li.tied .duStep>span{display:block;grid-area:1/1}
+#qzPod li.tied .qzWas{animation:qzGone .01s 4s forwards}
+#qzPod li.tied .qzNow{animation:podfade .01s 4s backwards}
+#qzPod li.tied.win .duStep{border-color:var(--border);background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--muted);animation:podRise .7s 1.7s cubic-bezier(.2,1.4,.4,1) backwards,qzSnap .35s 4s cubic-bezier(.3,2.6,.5,1) forwards}
+#qzPod li.tied.win .duPodWho{animation:podfade .4s 2.2s backwards,qzPopUp .45s 4.3s}
+.qzAt{position:relative;display:grid}
+.qzPing{position:absolute;inset:0;border-radius:50%;pointer-events:none} /* the size of the icon, so the rings leave from its middle */
+.qzPing::before,.qzPing::after{content:"";position:absolute;inset:0;border:4px solid var(--amber);border-radius:50%;opacity:0;animation:qzRing .8s 4.3s ease-out}
+.qzPing::after{animation-delay:4.5s}
+#duQuiz.tie .qzBolt{animation:qzStrike .8s 5.4s backwards,qzGlow .5s 6.2s 3 alternate}
+#duQuiz.top.tie #qzNote{animation-delay:5.5s}
+#duQuiz.top.tie{animation-delay:10.7s}
+@keyframes qzGone{to{visibility:hidden}}
+@keyframes qzSnap{to{height:7.5em;border-color:var(--amber);background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--amber)}}
+@keyframes qzPopUp{40%{transform:scale(1.35)}70%{transform:scale(.92)}}
+@keyframes qzRing{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){#qzTie,.qzPing::before,.qzPing::after,#duQuiz.tie .qzBolt,#qzPod li.tied .duPodWho,#qzPod li.tied.win .duPodWho{animation:none}
+  #qzPod li.tied.win .duStep{animation:none;height:7.5em;border-color:var(--amber);color:var(--amber)}#qzPod li.tied .qzWas{display:none}#qzPod li.tied .qzNow{display:block;animation:none}}
+@keyframes qzStrike{0%{transform:translateY(-4em) scale(4);opacity:0}45%{transform:translateY(0) scale(.8);opacity:1}60%{transform:scale(1.35) rotate(-14deg)}75%{transform:scale(.95) rotate(9deg)}}
+@keyframes qzGlow{to{filter:drop-shadow(0 0 .35em var(--amber));transform:scale(1.18)}}
+@keyframes qzOut{to{opacity:0;transform:translateY(-1em)}}
+@media (prefers-reduced-motion:reduce){#duQuiz.top,#duQuiz.top #qzNote,#qzPod :is(.duPodWho,.duStep),.qzBolt{animation:none}}
+.qzWho{display:flex;flex-wrap:wrap;justify-content:center;gap:.3em;margin-top:.3em;font-size:.8em}
+.qzWho>span{display:inline-flex;align-items:center;gap:.35em;padding:.15em .6em;border-radius:99px;background:var(--bg);color:var(--text)}
+.qzWho i{width:.6em;height:.6em;border-radius:50%;background:var(--pc)}
+.qzBig{display:block;font-size:3em;font-weight:800;color:var(--amber);animation:qzPop .5s cubic-bezier(.2,1.6,.4,1)}
+#qzQ small{display:block;margin-top:.8em;font-size:.6em;font-weight:600}
+@keyframes qzPop{from{transform:scale(.3) rotate(-8deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.qzBig{animation:none}}
+.sabClouds{position:fixed;inset:0;z-index:80;overflow:hidden;pointer-events:none}
+.sabClouds b{position:absolute;inset:0;background:#77869f}
+/* one cloud: heads lit from above and shaded toward their edges (so overlapping clouds stay distinct), over a darker belly. Kept grey, not white: no glare on a dark page. */
+.sabClouds i{position:absolute;width:52%;height:50%;background:
+  radial-gradient(closest-side at 50% 38%,#d3dae6,#aab5c9 66%,rgba(160,172,194,0)) 12% 50%/48% 62%,
+  radial-gradient(closest-side at 50% 36%,#dfe5ee,#b4bfd1 68%,rgba(170,182,202,0)) 48% 6%/58% 80%,
+  radial-gradient(closest-side at 50% 40%,#c9d1df,#a1adc3 66%,rgba(152,165,189,0)) 90% 46%/48% 64%,
+  radial-gradient(closest-side at 50% 30%,#c2cbda,#8d9ab3 70%,rgba(130,144,170,0)) 50% 88%/96% 64%;
+  background-repeat:no-repeat}
+.sabClouds i:nth-of-type(odd){filter:brightness(.92)}
+#sabNote{position:fixed;left:50%;top:50%;z-index:81;transform:translate(-50%,-50%);width:max-content;max-width:92vw;box-sizing:border-box;padding:1rem 1.6rem;border:2px solid var(--amber);border-radius:12px;background:var(--surface);color:var(--amber);font-size:1.8rem;font-weight:800;text-align:center;pointer-events:none}
+
+/* whoever holds the sabotage wears it on their icon, in the lobby and in the rounds, until it is used */
+.duCrown{font-size:2.4rem;line-height:1;margin-bottom:-.65rem;z-index:1;animation:duCrown .6s 2.4s backwards,duBob 1.6s 3s ease-in-out infinite alternate}
+@keyframes duCrown{0%{transform:translateY(-2.5em) scale(.3) rotate(-30deg);opacity:0}55%{transform:translateY(0) scale(1.6) rotate(10deg);opacity:1}75%{transform:scale(.85) rotate(-6deg)}}
+@keyframes duBob{to{transform:translateY(-.15em) rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.duCrown{animation:none}}
+.duBolt{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:1.5rem;height:1.5rem;border:2px solid var(--amber);border-radius:50%;background:var(--bg);font-size:.85rem;line-height:1}
+.duOpp.hasSab{column-gap:1em} /* room for the bolts before the name */
+.duOpp .duBolt{width:1.1rem;height:1.1rem;border-width:1px;font-size:.6rem}
+.hasSab .duIcon{position:relative;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--amber)}
+.duOpp.hasSab .duIcon{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--amber)}
+#duWaitTxt:empty{display:none}
+
+/* connection notice */
+#duNet{margin:.4em auto;width:max-content;max-width:100%;padding:.35em .9em;border:1px solid var(--amber);border-radius:999px;color:var(--amber);font-weight:700;font-size:.9rem}
+#duNet[hidden]{display:none}
+#phoneJoin b{display:block;margin-top:.4em;font:800 2.4rem ui-monospace,Consolas,monospace;letter-spacing:.15em;color:var(--amber)}
+/* computers: a photo and clue map sized to the window, so both are on screen with the answer box (the logo keeps its full size) */
+@media (min-width:821px){
+  #duel #duMap{aspect-ratio:auto;height:clamp(280px,calc(100vh - 510px),560px)}
+  #duel #duClues{width:min(100%,clamp(240px,calc((100vh - 655px)*1.5),430px));margin-inline:auto}
+}
+
+/* the waiting room shows who is here and how to invite them: no empty clock bar, no row of zero scores */
+#duel[data-phase=wait] :is(#duClock,.duPts){display:none}
+#duel #duMsg:not(:empty){font-weight:700}
+
+/* the duel's own mute switch: just above the left end of the timer bar */
+#duMid{position:relative}
+#duel #duMute{position:absolute;left:0;bottom:calc(100% + .45em);width:auto;min-height:0;margin:0;padding:.25em .7em;font-size:.8rem}
+#duel[data-phase=wait] #duMute{display:none}
+@media (max-width:820px){#duel #duMute{position:static;display:block;margin:0 0 .4em}#duel #duMap{aspect-ratio:16/9} /* a slightly shorter photo makes room for the button, so the answer box stays on screen */#duel[data-phase=wait] #duMute{display:none}}
+
+/* the quiz goes with its sixties tune: a sunburst turning behind the whole page (the quiz box stays plain grey), stacked-colour lettering,
+   answers that bounce in, and a podium that sways */
+body:has(#duel[data-phase=quiz]:not([hidden]))::before{content:"";position:fixed;z-index:-1;left:50%;top:50%;width:230vmax;aspect-ratio:1;translate:-50% -50%;border-radius:50%;opacity:.3;pointer-events:none;
+  background:repeating-conic-gradient(#ff8a3d 0 10deg,transparent 0 20deg,#ff4f9a 0 30deg,transparent 0 40deg,#2fc6c0 0 50deg,transparent 0 60deg);animation:podfade .6s,qzSpin 60s linear infinite}
+/* everything that has to be read stands on something solid */
+#duel[data-phase=quiz] :is(#duMe,.duOpp){background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+#duel[data-phase=quiz] #duMe{align-self:start;padding:.8em .4em}
+#duel[data-phase=quiz] :is(#duBack,#duMute){background:var(--surface);border:1px solid var(--border);border-radius:8px}
+#duel[data-phase=quiz] #duBack{padding:.3em .7em}
+.qzTop,#qzPod small,#qzRest small,#qzQ small{color:var(--text)}
+#qzQ small{font-size:.75em}
+/* the round's own things wait for the countdown to finish (their room is kept, so nothing jumps) */
+#duel:is([data-phase=quiz],[data-phase=cd]) :is(#duRound,#duTime,#duClock,#duHint,#duF,#duClues){visibility:hidden}
+#duel[data-phase=round] :is(#duRound,#duTime,#duClock,#duHint,#duF,#duClues){animation:podfade .4s}
+.qzBig{text-shadow:.04em .04em #ff8a3d,.08em .08em #ff4f9a,.12em .12em #2fc6c0;animation:qzPop .5s cubic-bezier(.2,1.6,.4,1),qzGroove 1.2s .5s ease-in-out infinite alternate}
+#qzOpts button:nth-child(1){--g:#ff8a3d}#qzOpts button:nth-child(2){--g:#ff4f9a}#qzOpts button:nth-child(3){--g:#2fc6c0}#qzOpts button:nth-child(4){--g:#b88cff}
+#qzOpts button{animation:qzIn .55s cubic-bezier(.2,1.7,.4,1) backwards}
+#qzOpts button:nth-child(2){animation-delay:.08s}#qzOpts button:nth-child(3){animation-delay:.16s}#qzOpts button:nth-child(4){animation-delay:.24s}
+#qzOpts button:not(:disabled):hover{rotate:-1.5deg;scale:1.03}
+#qzOpts button.picked{box-shadow:0 0 0 3px var(--accent)}
+#qzOpts button.right{animation:qzBoogie .9s ease-in-out}
+#qzPod .duIcon{animation:qzSway .9s ease-in-out infinite alternate}
+#qzPod li:nth-child(2) .duIcon{animation-delay:-.45s}
+@keyframes qzSpin{to{rotate:1turn}}
+@keyframes qzGroove{from{rotate:-4deg}to{rotate:4deg;scale:1.07}}
+@keyframes qzIn{from{opacity:0;scale:.3;rotate:-12deg}}
+@keyframes qzBoogie{15%{rotate:-4deg;scale:1.08}35%{rotate:4deg;scale:1.08}55%{rotate:-3deg;scale:1.05}75%{rotate:2deg}}
+@keyframes qzSway{from{rotate:-12deg;translate:-2px 0}to{rotate:12deg;translate:2px -3px}}
+#duQuiz.none #qzPod li{--h:5.5em;--d:.7s}
+@media (prefers-reduced-motion:reduce){body:has(#duel[data-phase=quiz]:not([hidden]))::before,#duel[data-phase=round] :is(#duRound,#duTime,#duClock,#duHint,#duF,#duClues),.qzBig,#qzOpts button,#qzOpts button.right,#qzPod .duIcon{animation:none}#qzOpts button:not(:disabled):hover{rotate:none;scale:none}}
+
+/* Until the first map, and again for the final standings, nothing else is in the middle column, so the grey box takes all of it. Spacing is in steps
+   of 8 px; running text is at least 16 px and answers are 64 px tall or more. */
+#duel:is([data-phase=quiz],[data-phase=cd],[data-phase=over]) :is(#duHint,#duF,#duClues){display:none}
+#duel:is([data-phase=quiz],[data-phase=cd],[data-phase=over]) #duStage{display:grid;grid-template-columns:minmax(0,1fr);min-height:clamp(30rem,calc(100vh - 15.5rem),40rem)}
+#duel[data-phase=cd] #duStage>#duMap{grid-area:1/1}
+#duel[data-phase=cd] .duTimer{width:12em;height:12em;margin:0 0 24px}
+:is(#duQuiz,#duFinal){padding:32px;gap:24px}
+.qzTop{font-size:1rem}
+.qzBar{flex:none;height:12px}
+#qzQ{font-size:1.75rem;line-height:1.35}
+#qzQ small{margin-top:24px;font-size:1.125rem}
+.qzBig{font-size:4.5rem;line-height:1.1}
+#qzOpts{flex:1;grid-auto-rows:minmax(64px,1fr);gap:16px;max-height:20rem}
+#qzOpts button{padding:12px 16px;font-size:1.25rem}
+.qzWho{gap:8px;margin-top:12px;font-size:.875rem}
+.qzWho>span{padding:4px 12px}
+#qzNote{font-size:1.125rem;line-height:1.5}
+#duQuiz.top{gap:16px;padding:24px 32px}
+#duQuiz.top #qzQ{font-size:1.5rem}
+#duQuiz.top #qzNote{font-size:1.5rem}
+#qzEnd{width:100%;font-size:1rem}
+#qzTie{font-size:1.125rem;margin-bottom:8px}
+:is(#qzPod,#duPod){min-height:0;margin:0 0 16px;gap:12px;font-size:1rem}
+:is(#qzPod,#duPod) li:nth-child(1){--h:7.5em}:is(#qzPod,#duPod) li:nth-child(2){--h:5.5em}:is(#qzPod,#duPod) li:nth-child(3){--h:4em}
+#qzPod li.tied{--h:5.5em}#duQuiz.none #qzPod li{--h:5.5em}
+:is(#qzPod,#duPod) .duPodWho{gap:4px;margin-bottom:8px}
+:is(#qzPod,#duPod) .duPodWho .duIcon{width:3.5rem;height:3.5rem;font-size:1.5rem}
+#qzPod small{font-size:.875rem}
+:is(#qzRest,#duRanks){column-gap:24px}
+:is(#qzRest,#duRanks) li{padding:8px 4px}
+:is(#qzRest,#duRanks) .duIcon{width:2rem;height:2rem;font-size:1rem}
+#qzRest small{font-size:.875rem}
+#duFinal>p{font-size:1.75rem}
+#duBoardBtns{gap:16px;margin-top:8px}
+#duBoardBtns button{min-height:48px;padding:12px 24px;font-size:1.125rem}
+#duFinal{gap:12px;padding:20px 32px}
