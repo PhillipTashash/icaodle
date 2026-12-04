@@ -15,12 +15,18 @@ test("tutorial steps point at real controls", () => {
 test("sample game steps point at real controls", () => {
   const steps = page.slice(page.indexOf("const SAMPLE=["), page.indexOf("function sampleGuide("));
   const ids = [...steps.matchAll(/at:"#(\w+)/g)].map((m) => m[1]);
-  assert.equal(ids.length, 28);
+  assert.equal(ids.length, 4);
   for (const id of ids) assert.ok(page.includes(`id="${id}"`), id);
 });
 
+test("sample game reads the first miss back from the guess list", () => {
+  const src = page.slice(page.indexOf("const firstMiss="), page.indexOf("const SAMPLE=["));
+  const firstMiss = new Function("S", src + "return firstMiss")({ guesses: ["KATL cold↑332"] });
+  assert.deepEqual(firstMiss(), { code: "KATL", heat: "cold", deg: 332 });
+});
+
 test("tutorial chips draw the key, the code and the direction", () => {
-  const src = page.slice(page.indexOf("function rich("), page.indexOf("const sampleTry="));
+  const src = page.slice(page.indexOf("function rich("), page.indexOf("const SAMPLE=["));
   const document = { createElement: () => ({ style: {}, kids: [], setAttribute() {}, append(...k) { this.kids.push(...k); }, set textContent(v) { this.kids = [v]; }, get textContent() { return this.kids.map((k) => k.textContent ?? k).join(""); } }) };
   const rich = new Function("document", "COMPASS", src + "return rich")(document, ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]);
   const out = rich("Go {dir:270} of {code:KATL}, press {key:Enter}, {hot}");

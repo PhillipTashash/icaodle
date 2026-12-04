@@ -33,7 +33,7 @@ export const EVENTS = {
   triviaWinner: { file: "trivia_winner_announce", cue: "notification" }, // the lobby trivia winner is announced...
   triviaLoser: { file: "trivia_loser_announce", cue: "blocked" }, // ...and what everyone else who played hears instead
   horn1: { file: "horn1", cue: "achievement" }, horn2: { file: "horn2", cue: "achievement" }, horn3: { file: "horn3", cue: "achievement" }, horn4: { file: "horn4", cue: "achievement" }, // ...with one of these horns on top
-  confetti: { file: "confetti", cue: "achievement" },        // the sample game's welcome and finish, with the plane fireworks
+  confetti: { file: "confetti", cue: "achievement" },        // the sample game's welcome, with the plane fireworks
   tutorialClick: { file: "tutorial_click", cue: "typing" },  // each time a tutorial pointer "clicks"
   soundOn: { cue: "toggle-on" },                  // sound switched back on (muting is silent: mute must be immediate)
 };

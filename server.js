@@ -133,16 +133,12 @@ function nearMajor(a) {
 const DOT = { w: 240, h: 144, lon0: -125, lon1: -66.5, lat0: 24.5, lat1: 49.5 };
 DOT.d = [...new Set([...ALL.values()].filter(a => a[3] >= DOT.lat0 && a[3] <= DOT.lat1 && a[4] >= DOT.lon0 && a[4] <= DOT.lon1)
   .map(a => Math.round((a[4] - DOT.lon0) / (DOT.lon1 - DOT.lon0) * DOT.w) + " " + Math.round((DOT.lat1 - a[3]) / (DOT.lat1 - DOT.lat0) * DOT.h)))].map(p => "M" + p + "h0").join("");
-// DOT.b: the lower-48 state borders and coastline (states.json, made by build-states.js), as one SVG path on the same grid; empty if the file is missing.
 const dotProj = ([lon, lat]) => ((lon - DOT.lon0) / (DOT.lon1 - DOT.lon0) * DOT.w).toFixed(1) + " " + ((DOT.lat1 - lat) / (DOT.lat1 - DOT.lat0) * DOT.h).toFixed(1);
-try { DOT.b = JSON.parse(fs.readFileSync("states.json", "utf8")).map(l => "M" + l.map(dotProj).join("L")).join(""); } catch { DOT.b = ""; }
 // DOT.states: each lower-48 state (plus DC) as its own closed SVG path (state-shapes.json, made by build-state-shapes.js), so the 1v1 duel's locator
-// map can fill in just the one the mystery airport is in. Unlike DOT.b (shared borders, each line kept once), these overlap at their shared edges.
+// map can fill in just the one the mystery airport is in. Joined together they are also the border lines on the round maps.
 try { DOT.states = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync("state-shapes.json", "utf8"))).map(([code, rings]) => [code, rings.map(r => "M" + r.map(dotProj).join("L") + "Z").join("")])); } catch { DOT.states = {}; }
-// COUNTIES: each lower-48 state's counties (county-shapes.json, made by build-counties.js) as [name, SVG path] on the same grid, finer than the state
-// outlines because the clue map zooms in this far. Sent one state at a time.
-let COUNTIES = {};
-try { COUNTIES = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync("county-shapes.json", "utf8"))).map(([code, list]) => [code, list.map(([name, rings]) => [name, rings.map(r => "M" + r.map(([lon, lat]) => ((lon - DOT.lon0) / (DOT.lon1 - DOT.lon0) * DOT.w).toFixed(3) + " " + ((DOT.lat1 - lat) / (DOT.lat1 - DOT.lat0) * DOT.h).toFixed(3)).join("L") + "Z").join("")])])); } catch {}
+// DOT.land and DOT.lakes: the land around the country and its large lakes (water.json, made by build-water.js), same grid, so the maps can paint water blue.
+try { const w = JSON.parse(fs.readFileSync("water.json", "utf8")); for (const k of ["land", "lakes"]) DOT[k] = w[k].map(r => "M" + r.map(dotProj).join("L") + "Z").join(""); } catch { /* no file: the maps stay plain */ }
 // The airports a custom game can pick from in a state: the chosen difficulty's own airports there, plus the next difficulty's only if there are fewer than five.
 const tiersOf = mode => mode === "all" ? [["easy", "medium", "hard"].flatMap(t => AIR[t])] : ORDER[mode].map(t => AIR[t]); // "all" (lobby custom games): every difficulty together, no preference
 const candidates = (mode, st) => { const out = []; for (const list of tiersOf(mode)) { out.push(...list.filter(a => a[2] === st)); if (out.length >= PER) break; } return out; };
@@ -419,7 +415,6 @@ function handle(req, res) {
     const out = {}; for (const c of String(u.searchParams.get("codes") || "").toUpperCase().split(",").slice(0, 10)) if (/^[A-Z0-9]{3,4}$/.test(c) && LEARN[c]) out[c] = LEARN[c];
     return json(out);
   }
-  if (req.method === "GET" && u.pathname === "/api/counties") { const c = u.searchParams.get("st"); return Object.hasOwn(COUNTIES, c) ? json(COUNTIES[c]) : json({ error: "bad request" }, 400); }
   if (req.method === "GET" && u.pathname === "/api/states") return json(STATES);
   if (req.method === "GET" && u.pathname === "/api/archive") return json({ first: db.first }); // the earliest day players can go back to
   if (req.method === "GET" && u.pathname === "/api/state") { // practice game: 5 random airports in a state, from the chosen difficulty first, topped up from the others

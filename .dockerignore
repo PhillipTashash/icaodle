@@ -8,9 +8,9 @@ reports.jsonl
 shares
 test
 build-airports.js
-build-states.js
+build-simplify.js
 build-state-shapes.js
-build-counties.js
+build-water.js
 *.md
 !sounds/README.md
 Dockerfile

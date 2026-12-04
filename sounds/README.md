@@ -8,7 +8,7 @@ Drop your audio files in this folder with **exactly these names** and a `.wav` (
 | `streak2.wav` to `streak4.wav` | You solve 2, 3 or 4 rounds in a row | Each a bit bigger than the one before |
 | `streak5.wav` | You solve all 5 in a row (it is also the end-of-game sound) | The big one |
 | `victorystreak1.wav`, `victorystreak2.wav` | One of the two, picked at random, plays together with `streak5` on a perfect run | |
-| `confetti.wav` | The sample game's welcome and finish, with the airplane fireworks and one of the horns | |
+| `confetti.wav` | The pop at the sample game's welcome, with the airplane fireworks | |
 | `tutorial_click.wav` | Each time a tutorial's pointer clicks | A short mouse click |
 | `end_game.wav` | The game ends and the last round was not a 5-in-a-row | A short sign-off |
 | `correct.wav` | A right answer in the lobby trivia | Short and light |
