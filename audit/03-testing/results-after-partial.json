@@ -1,0 +1,18 @@
+{
+ "when": "2026-12-05T04:06:27.956Z",
+ "browser": "Edg/158.0.4370.61",
+ "node": "v24.16.0",
+ "total": 1,
+ "passed": 1,
+ "results": [
+  {
+   "id": "C03",
+   "group": "Completion",
+   "kind": "browser",
+   "title": "A guest can leave from the final standings and the host sees them go",
+   "status": "pass",
+   "detail": "",
+   "seconds": 57.6
+  }
+ ]
+}
