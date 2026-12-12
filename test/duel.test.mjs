@@ -17,7 +17,7 @@ test("the duel's final standings do not change when somebody leaves", () => {
 
 test("a host who vanishes closes the lobby, but not as quickly as others are dropped", () => {
   const server = read("server.js"), src = server.slice(server.indexOf("const duels = new Map()"), server.indexOf("const zips = new Map()"));
-  const { duelTick } = new Function("triviaTick", src.replace(/function duelTick/, "function duelTick") + "return{duelTick}")(() => {});
+  const { duelTick } = new Function(src + "return{duelTick}")();
   const lobby = (ago) => ({ order: ["a", "b"], players: { a: { seen: Date.now() - ago }, b: { seen: Date.now() } }, host: "a", phase: "wait", g: [], solved: {} });
   const away = lobby(30000); duelTick(away);
   assert.deepEqual([away.order, !!away.closed], [["a", "b"], false]);
@@ -33,11 +33,13 @@ test("the opening quiz: one at a time, timed, and the best score takes the only 
   const server = read("server.js"), src = server.slice(server.indexOf("const duels = new Map()"), server.indexOf("const zips = new Map()"));
   const { quizNew, quizAnswer, quizTick, quizView } = new Function(src + "return{quizNew,quizAnswer,quizTick,quizView}")();
   const bank = Array.from({ length: 5 }, (_, i) => ["q" + i, "yes", "no", "nah", "nope", "w"]);
-  const quiz = quizNew(bank, new Set(["q0"]), 1000);
-  assert.equal(quiz.qs.length, 3); assert.ok(quiz.qs.every(x => x.q !== "q0" && x.o[x.a] === "yes"));
+  const quiz = quizNew(bank, 1000);
+  assert.equal(quiz.qs.length, 3); assert.ok(quiz.qs.every(x => x.o[x.a] === "yes"));
   const p = () => ({ name: "x", c: 0, sab: false }), d = { order: ["a", "b"], players: { a: p(), b: p() }, phase: "quiz", quiz, t: 0 };
-  let now = quiz.t;
+  let now;
   for (let i = 0; i < 3; i++) {
+    now = quiz.t; // each question is read for 3 seconds before its answers open
+    assert.deepEqual([quizView(d, "a", now - 3001).read, quizView(d, "a", now - 1).read, quizView(d, "a", now - 1).ready, quizView(d, "a", now).ready], [false, true, false, true]);
     const right = quiz.qs[i].a;
     quizAnswer(d, "a", { q: i, choice: right }, quiz.t - 1); // too early: ignored
     assert.equal(quizView(d, "a", quiz.t).a, undefined); // no key while it is open
@@ -49,14 +51,14 @@ test("the opening quiz: one at a time, timed, and the best score takes the only 
   }
   const end = quizView(d, "a", now);
   assert.deepEqual([d.phase, end.top.map(p => [p.me, p.n, p.sab]), end.picks.length], ["quiz", [[false, 3, true], [true, 3, false]], 2]); // the top three show first
-  quizTick(d, now + 9500); assert.equal(d.phase, "quiz"); // a tie gets longer
-  quizTick(d, now += 11500);
+  quizTick(d, now + 7500); assert.equal(d.phase, "quiz"); // the race shows for 6 seconds, and a tie gets 1.6 more for its suspense
+  quizTick(d, now += 7600);
   assert.deepEqual([d.phase, !!d.players.a.sab, d.players.b.sab], ["cd", false, 1]);
-  d.players.b.sab = 1; Object.assign(d, { phase: "quiz", quiz: quizNew(bank, new Set(), now) });
+  d.players.b.sab = 1; Object.assign(d, { phase: "quiz", quiz: quizNew(bank, now) });
   quizAnswer(d, "b", { q: 0, choice: d.quiz.qs[0].a }, d.quiz.t + 100);
   for (let t = now; d.phase === "quiz"; t += 500) quizTick(d, t);
   assert.equal(d.players.b.sab, 2); // an unused one is kept and the new one stacks on it
-  const q2 = { order: ["a"], players: { a: p() }, phase: "quiz", quiz: quizNew(bank, new Set(), 0), t: 0 };
+  const q2 = { order: ["a"], players: { a: p() }, phase: "quiz", quiz: quizNew(bank, 0), t: 0 };
   for (let t = 0; q2.phase === "quiz" && t < 1e5; t += 500) quizTick(q2, t); // nobody answers: it still ends, with no winner
   assert.deepEqual([q2.phase, q2.players.a.sab], ["cd", false]);
 });
@@ -81,18 +83,6 @@ test("the timer bar's breaks sit where the draining bar's end is when each clue 
   const letters = JSON.parse(server.match(/DUEL_LETTERS = (\[[^\]]*\])/)[1]).slice(1); // the first letter (K) is there from the start
   const want = [...["DUEL_NAME_AT", "DUEL_CITY_AT", "DUEL_STATE_AT"].map(at), ...letters].map((t) => +(100 * (1 - t / at("DUEL_RMS"))).toFixed(2)).sort((a, b) => a - b);
   assert.deepEqual(marks, want);
-});
-
-test("the trivia leaderboard shares places and puts unfinished players last", () => {
-  const tvRank = new Function(read("index.html").split(/\r?\n/).find((l) => l.startsWith("const tvRank=")) + "return tvRank")();
-  const rows = tvRank([{ name: "a", in: false, score: 5 }, { name: "b", in: true, score: 2 }, { name: "c", in: true, score: 4 }, { name: "d", in: true, score: 4 }]);
-  assert.deepEqual(rows.map((r) => r.name + r.rank), ["c1", "d1", "b3", "a–"]);
-});
-
-test("the page says which trivia it is showing, or a vote to play again is ignored", () => {
-  const line = read("index.html").split(/\r?\n/).find((l) => l.startsWith("const duPost="));
-  let sent; new Function("fetch", "vsId", "DUEL", "TV", "PCQ", "DUSENT", line + ";duPost({action:'again',value:true})")((u, o) => (sent = JSON.parse(o.body), new Promise(() => {})), () => "a", { code: "ABCD" }, { id: "t1" }, { matches: true });
-  assert.deepEqual([sent.tv, sent.tvOk], ["t1", true]);
 });
 
 test("clue map labels never touch each other, their lines or a ring, however close the airports are", () => {

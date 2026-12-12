@@ -37,7 +37,7 @@ export async function startServer(port = 4100 + Math.floor(Math.random() * 800),
 
 export async function startBrowser() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "icaodle-edge-"));
-  const proc = spawn(EDGE, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + dir, "--no-first-run", "--no-default-browser-check", "--mute-audio", "--hide-scrollbars", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank"], { stdio: "ignore" });
+  const proc = spawn(EDGE, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + dir, "--no-first-run", "--no-default-browser-check", "--mute-audio", "--hide-scrollbars", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", ...(process.env.BROWSER_ARGS?.split(" ") || []), "about:blank"], { stdio: "ignore" });
   const portFile = path.join(dir, "DevToolsActivePort");
   for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await sleep(100);
   await sleep(100);

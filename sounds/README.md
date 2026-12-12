@@ -9,14 +9,12 @@ Drop your audio files in this folder with **exactly these names** and a `.wav` (
 | `streak5.wav` | You solve all 5 in a row (it is also the end-of-game sound) | The big one |
 | `victorystreak1.wav`, `victorystreak2.wav` | One of the two, picked at random, plays together with `streak5` on a perfect run | |
 | `end_game.wav` | The game ends and the last round was not a 5-in-a-row | A short sign-off |
-| `correct.wav` | A right answer in the lobby trivia | Short and light |
-| `wrong.wav` | A wrong guess, or a wrong trivia answer | "Bum-bump": two quick descending notes (about 0.5 s) |
+| `correct.wav` | Not used at the moment | |
+| `wrong.wav` | A wrong guess | "Bum-bump": two quick descending notes (about 0.5 s) |
 | `skip.wav` | You press Skip (not on the last guess). Optional; if missing, `wrong` is used | Softer than `wrong`, like a "whoosh" or a single low note |
 | `lost.wav` | You lose a round (4th wrong guess, or Skip on the last guess) | Worse "bum-bump-bummm": three slow descending low notes (about 1.5 s) |
 | `flap.wav` | **Every flap flip** on the split-flap display (the answer spinning in). Optional; a synthesized click is used if missing | A very short mechanical "clack" or "tick", 30 to 80 ms. It fires about 25 times per letter, so keep it tiny and soft |
-| `trivia_winner_announce.wav` | You win (or tie) the lobby trivia | |
-| `trivia_loser_announce.wav` | You played the lobby trivia and somebody else won | |
-| `horn1.wav` to `horn4.wav` | One of the four, picked at random, plays with the trivia winner announcement (tied winners hear the same one) | |
+| `locked.wav` | A duel guess tried while the answer box is still locked (a short low buzz plays until you add it) | A dull buzz or thunk, under 0.3 s |
 | `clouds_in.wav` | A sabotage: plays as the clouds appear and fades out between 4 and 6 seconds | Wind, rumble, whatever sells the clouds |
 | `firework_light.wav` | A celebration firework goes up on the final standings, each at a random pitch | A short whoosh or whistle |
 | `firework_explosion_1.wav` to `_4.wav` | That firework bursts: one of the four, picked at random | Bangs and crackles |

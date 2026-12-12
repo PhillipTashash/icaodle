@@ -3,67 +3,10 @@ const http = require("http"), fs = require("fs");
 const SHARES = process.env.SHARES_DIR || "shares", REPORTS = process.env.REPORTS_FILE || "reports.jsonl", FEEDBACK = process.env.FEEDBACK_FILE || "feedback.jsonl", FILE = process.env.DATA_FILE || "data.json", MODES = ["easy", "medium", "hard"], PER = 5;
 try { for (const l of fs.readFileSync(".env", "utf8").split(/\r?\n/)) { const m = l.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/); if (m) process.env[m[1]] ??= m[2]; } } catch {}
 const AIR = JSON.parse(fs.readFileSync("airports.json"));
-// Duel trivia (while you wait): trivia.json is a list of [question, correct answer, three wrong answers, Wikipedia article about the answer]. Each waiting duel gets 6 random ones,
-// with the answer positions shuffled; the answer key stays on the server and is only revealed to a player question by question, as they answer.
 // Study tips: learn.json maps an airport code to a few "how to recognise it" notes (runway layout, nearby water or mountains, roads, terminal shape). Only the Normal airports have them.
 let LEARN = {}; try { LEARN = JSON.parse(fs.readFileSync("learn.json", "utf8")); } catch {}
+// Trivia for the duel's opening quiz: trivia.json is a list of [question, correct answer, three wrong answers, Wikipedia article about the answer].
 let TRIVIA = []; try { TRIVIA = JSON.parse(fs.readFileSync("trivia.json", "utf8")); } catch {}
-const TQ = 6;
-function newTrivia() {
-  if (TRIVIA.length < TQ) return null;
-  const pool = TRIVIA.slice(), qs = [];
-  while (qs.length < TQ) {
-    const [q, c, x, y, z, w] = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], o = [c, x, y, z];
-    for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } // Fisher–Yates
-    qs.push({ q, o, a: o.indexOf(c), w });
-  }
-  return { id: Math.random().toString(36).slice(2, 8), qs, ans: Object.create(null), due: 0, final: null, again: new Set() };
-}
-// Who can play this duel's trivia: pages that show it (not phones), plus anyone who has answered.
-const triviaPlayers = r => Object.entries(r.players).filter(([k, q]) => q.tvOk || (r.trivia.ans[k] || []).some(v => v != null));
-const triviaDone = (t, k) => t.qs.every((_, i) => (t.ans[k] || [])[i] != null);
-// Play again is open once the winner is locked, or when there is nobody to compete with (so a lone player is never stuck).
-const voteOpen = (r, can) => !!r.trivia.final || (can.length < 2 && can.some(([k]) => triviaDone(r.trivia, k)));
-// The winner is locked when everyone who can play has finished, or TV_MS after the first one finished (with at least two able to play), whichever comes first.
-// Only those who finished by then can win, it takes two of them and at least one right answer, and it never changes afterwards.
-// Then half of the trivia players (rounded up) voting to play again deals new questions.
-const TV_MS = 60 * 1000;
-function triviaTick(r, now) {
-  const t = r.trivia; if (!t) return;
-  const can = triviaPlayers(r), fin = can.filter(([k]) => triviaDone(t, k));
-  if (!t.final) {
-    if (!t.due && can.length > 1 && fin.length) t.due = now + TV_MS;
-    if ((can.length > 1 && fin.length === can.length) || (t.due && now >= t.due)) {
-      const score = k => t.qs.filter((x, i) => t.ans[k][i] === x.a).length, top = Math.max(0, ...fin.map(([k]) => score(k)));
-      const best = fin.length > 1 && top > 0 ? fin.filter(([k]) => score(k) === top) : [];
-      t.final = { in: new Set(fin.map(([k]) => k)), win: new Set(best.map(([k]) => k)), names: best.map(([, q]) => q.name) };
-    }
-  }
-  if (voteOpen(r, can)) { const yes = can.filter(([k]) => t.again.has(k)).length; if (yes && yes >= Math.ceil(can.length / 2)) r.trivia = newTrivia(); }
-}
-// A trivia answer, or a vote for new trivia. r = a duel in its waiting room.
-function triviaAct(r, p, now) {
-  if (!r.trivia) return;
-  if (p.action === "trivia" && Number.isInteger(p.q) && p.q >= 0 && p.q < TQ && Number.isInteger(p.choice) && p.choice >= 0 && p.choice < 4) {
-    const mine = (r.trivia.ans[p.id] ||= Array(TQ).fill(null)); if (mine[p.q] == null) { mine[p.q] = p.choice; r.act = now; } // one answer per question, no changing it
-  }
-  if (p.action === "again" && p.tv === r.trivia.id && voteOpen(r, triviaPlayers(r))) { // a vote for new trivia (for the set the page is showing, so a slow press can't count toward the next one)
-    if (p.value) r.trivia.again.add(p.id); else r.trivia.again.delete(p.id); r.act = now;
-  }
-}
-// What one player may see of the trivia: the questions (once), their own answers with the key for those, and everyone's right/wrong only after they have finished all of them.
-// The locked winner's name goes to everyone, also phones and players who never answered.
-function triviaFor(r, id, tv) {
-  const t = r.trivia; if (!t) return undefined;
-  const mine = t.ans[id] || [], f = t.final, mark = k => ({ in: !!f && f.in.has(k), win: !!f && f.win.has(k) });
-  const out = { id: t.id, mine: t.qs.map((x, i) => mine[i] == null ? null : { c: mine[i], a: x.a }), final: !!f, due: !f && t.due ? Math.max(0, t.due - Date.now()) : null, me: mark(id) };
-  if (tv !== t.id) out.qs = t.qs.map(x => ({ q: x.q, o: x.o, w: x.w }));
-  if (triviaDone(t, id)) out.others = Object.entries(r.players).filter(([k]) => k !== id).map(([k, q]) => ({ name: q.name, ...mark(k), res: t.qs.map((x, i) => { const v = (t.ans[k] || [])[i]; return v == null ? null : v === x.a ? 1 : 0; }), pick: t.qs.map((x, i) => (t.ans[k] || [])[i] ?? null) })); // pick = the option each one chose
-  if (f && f.names.length) out.win = f.names;
-  const can = triviaPlayers(r);
-  out.again = { open: voteOpen(r, can), yes: can.filter(([k]) => t.again.has(k)).length, need: Math.max(1, Math.ceil(can.length / 2)), mine: t.again.has(id) };
-  return out;
-}
 const ALL = new Map(Object.values(AIR).flat().map(a => [a[0], a]));
 // States with at least PER airports can be played as practice games.
 const STATES = Object.entries([...ALL.values()].reduce((c, a) => (c[a[2]] = (c[a[2]] || 0) + 1, c), {})).filter(([, n]) => n >= PER).map(([st]) => st).sort();
@@ -171,7 +114,7 @@ function stateSet(mode, st, off) {
 // Everything a player types or sends is untrusted. Names: letters and numbers only (any alphabet), 12 characters.
 const NAME_BAD = new RegExp("[" + [[0, 31], [127, 159], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x2069], [0xfeff, 0xfeff]].map(([x, y]) => String.fromCharCode(x) + "-" + String.fromCharCode(y)).join("") + "<>]", "g"); // kept out of share titles and feedback: control, zero-width, line/paragraph separators, direction overrides, BOM, angle brackets
 const cleanName = t => [...String(t ?? "").normalize("NFC").replace(/[^\p{L}\p{N}]/gu, "")].slice(0, 12).join("");
-const validId = t => typeof t === "string" && /^[\w-]{1,64}$/.test(t); // player ids are random UUIDs; "__proto__" still passes, which is safe because duel players and trivia answers are null-prototype objects and scores are only written when the id is not already "in" the object
+const validId = t => typeof t === "string" && /^[\w-]{1,64}$/.test(t); // player ids are random UUIDs; "__proto__" still passes, which is safe because duel players and quiz answers are null-prototype objects and scores are only written when the id is not already "in" the object
 // A small rate limit per client address (behind a tunnel the real address is in a header): at most N requests a minute per route.
 const hits = new Map();
 // capped: used only as a rate-limit bucket key, never trusted for anything else. The proxy headers are honored only when the connection really is the
@@ -205,7 +148,7 @@ const cleanList = l => { if (!Array.isArray(l)) return undefined; const out = []
 // points and can come back); only DUEL_MAX can join, and nobody joins a game in progress. Duels never touch the daily scores or stats.
 // Ceiling: the satellite picture itself shows the place, so a scripted browser could still look the airport up from the map. Nothing short of not
 // showing the map stops that.
-const duels = new Map(), DUEL_MAX = 5, DUEL_ROUNDS = 5, DUEL_PTS = 1000, DUEL_RMS = 60000, DUEL_STATE_AT = 10000, DUEL_CITY_AT = 30000, DUEL_NAME_AT = 45000, DUEL_LETTERS = [0, 20000, 35000, 50000], DUEL_REACTS = 5, DUEL_GAP = 3000, DUEL_PAUSE = 4200, DUEL_CD = 3000, QZ_N = 3, QZ_LEAD = 4500, QZ_MS = 10000, QZ_SHOW = 3500, QZ_TOP = 9500, QZ_TIE = 2000, DUEL_GONE = 20000, DUEL_HOST_GONE = 60000, DUEL_BYE = 8000, DUEL_IDLE = 15 * 60000;
+const duels = new Map(), DUEL_MAX = 5, DUEL_ROUNDS = 5, DUEL_PTS = 1000, DUEL_RMS = 60000, DUEL_STATE_AT = 10000, DUEL_CITY_AT = 30000, DUEL_NAME_AT = 45000, DUEL_LETTERS = [0, 20000, 35000, 50000], DUEL_REACTS = 5, DUEL_GAP = 1500, DUEL_PAUSE = 4200, DUEL_CD = 3000, QZ_N = 3, QZ_LEAD = 4500, QZ_READ = 3000, QZ_MS = 10000, QZ_SHOW = 3500, QZ_TOP = 6000, QZ_TIE = 1600, DUEL_GONE = 20000, DUEL_HOST_GONE = 60000, DUEL_BYE = 8000, DUEL_IDLE = 15 * 60000;
 const duelPlaying = d => d.order.filter(k => !d.players[k].gone);
 // A shorter airport name for the duel's map labels: "Buffalo Niagara International Airport" -> "Buffalo Niagara Intl".
 const shortName = n => String(n).replace(/\bInternational\b/g, "Intl").replace(/\bRegional\b/g, "Rgnl").replace(/\bMunicipal\b/g, "Muni").replace(/\bMemorial\b/g, "Mem.").replace(/\bCounty\b/g, "Co.")
@@ -227,15 +170,16 @@ function duelEndRound(d, now, el) { // the round's points go on each player's re
   Object.assign(d, { phase: "pause", t: now, el });
 }
 // The opening quiz: every game starts with QZ_N trivia questions, one at a time and timed, the same for everyone. The most right answers wins the
-// a sabotage (kept, and stacked with any others, until it is used) (a tie goes to the faster right answers; nobody wins it with none right). QZ_LEAD is the run-up to the first ("Trivia time!", then 3, 2, 1).
-function quizNew(bank, skip, now) {
-  const pool = bank.filter(x => !skip.has(x[0])), qs = []; // not the ones the waiting room just asked
+// a sabotage (kept, and stacked with any others, until it is used) (a tie goes to the faster right answers; nobody wins it with none right). QZ_LEAD is the run-up to the first ("Trivia time!", then 3, 2, 1);
+// each question then shows alone for QZ_READ before its answers open and its clock starts (z.t is when they open).
+function quizNew(bank, now) {
+  const pool = bank.slice(), qs = [];
   while (qs.length < QZ_N && pool.length) {
     const [q, ...o] = pool.splice(Math.floor(Math.random() * pool.length), 1)[0].slice(0, 5), right = o[0];
     for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
     qs.push({ q, o, a: o.indexOf(right) });
   }
-  return qs.length ? { qs, i: 0, t: now + QZ_LEAD, shown: 0, ans: Object.create(null) } : null;
+  return qs.length ? { qs, i: 0, t: now + QZ_LEAD + QZ_READ, shown: 0, ans: Object.create(null) } : null;
 }
 const quizScore = (z, k) => (z.ans[k] || []).reduce((s, v, i) => (v && v.c === z.qs[i].a ? { n: s.n + 1, ms: s.ms + v.ms } : s), { n: 0, ms: 0 });
 function quizAnswer(d, id, p, now) {
@@ -243,14 +187,14 @@ function quizAnswer(d, id, p, now) {
   (z.ans[id] ||= [])[z.i] ||= { c: p.choice, ms: now - z.t }; d.act = now; // one answer per question, no changing it
 }
 // A question closes when its time is up or everyone still in has answered; the answer shows for QZ_SHOW, then the next one. After the last, the
-// results (a podium, timed by the page) show for QZ_TOP, then the countdown.
+// results (a plane race, timed by the page) show for QZ_TOP, then the countdown.
 const quizRank = d => duelPlaying(d).map(k => ({ k, ...quizScore(d.quiz, k) })).sort((x, y) => y.n - x.n || x.ms - y.ms);
 function quizTick(d, now) {
   const z = d.quiz, ps = duelPlaying(d);
   if (z.done) { if (now - z.done >= QZ_TOP + (z.tie ? QZ_TIE : 0)) Object.assign(d, { phase: "cd", t: now, quiz: null }); return; }
   if (!z.shown) { if (now - z.t >= QZ_MS || (ps.length && ps.every(k => z.ans[k]?.[z.i]))) z.shown = now; return; }
   if (now - z.shown < QZ_SHOW) return;
-  if (z.i + 1 < z.qs.length) { Object.assign(z, { i: z.i + 1, t: now, shown: 0 }); return; }
+  if (z.i + 1 < z.qs.length) { Object.assign(z, { i: z.i + 1, t: now + QZ_READ, shown: 0 }); return; }
   const [best, next] = quizRank(d);
   z.tie = !!best?.n && next?.n === best.n; // level on right answers: the page takes longer to show who was faster
   if (best?.n) { const q = d.players[best.k]; q.sab = (q.sab || 0) + 1; z.won = best.k; }
@@ -259,7 +203,7 @@ function quizTick(d, now) {
 // What one player sees of the quiz: the key only once the question has closed, and who got it only then.
 function quizView(d, id, now) {
   const z = d.quiz, x = z.qs[z.i], mine = z.ans[id]?.[z.i];
-  return { i: z.i, n: z.qs.length, q: x.q, o: x.o, ms: QZ_MS, ready: now >= z.t, mine: mine ? mine.c : null, score: quizScore({ qs: z.qs.slice(0, z.shown ? z.i + 1 : z.i), ans: { [id]: (z.ans[id] || []).slice(0, z.shown ? z.i + 1 : z.i) } }, id).n,
+  return { i: z.i, n: z.qs.length, q: x.q, o: x.o, ms: QZ_MS, rd: QZ_READ, read: now >= z.t - QZ_READ, ready: now >= z.t, mine: mine ? mine.c : null, score: quizScore({ qs: z.qs.slice(0, z.shown ? z.i + 1 : z.i), ans: { [id]: (z.ans[id] || []).slice(0, z.shown ? z.i + 1 : z.i) } }, id).n,
     answered: duelPlaying(d).filter(k => z.ans[k]?.[z.i]).length, of: duelPlaying(d).length,
     ...(z.shown ? { a: x.a, picks: d.order.filter(k => !d.players[k].gone).map(k => ({ name: d.players[k].name, c: d.players[k].c, me: k === id, pick: z.ans[k]?.[z.i]?.c ?? null })) } : {}),
     ...(z.done ? { top: quizRank(d).map(({ k, n, ms }) => ({ name: d.players[k].name, c: d.players[k].c, me: k === id, n, ms, sab: k === z.won })) } : {}) };
@@ -284,7 +228,6 @@ function duelTick(d) {
   const host = d.players[d.host];
   if (host && (now - host.seen > DUEL_HOST_GONE || host.bye && now - host.bye > DUEL_BYE)) d.closed ||= now; // the host's page closed and didn't come back (a reload does), or the host went silent (longer than others get, so switching apps to send the code is safe)
   if (live && !duelPlaying(d).length) duelOver(d, now); // everybody left
-  if (d.phase === "wait") triviaTick(d, now); // trivia while the duel waits to start
   if (d.phase === "quiz") quizTick(d, now);
   if (d.phase === "cd" && now - d.t >= DUEL_CD) duelRound(d, now);
   if (d.phase === "round") {
@@ -297,7 +240,7 @@ function duelTick(d) {
 // What one player sees. The answer (and its true position) only once the round is over; others' right guesses never, only that they got it.
 function duelView(d, id) {
   const now = Date.now(), me = d.players[id], inRound = d.a && (d.phase === "round" || d.phase === "pause"), open = d.phase === "pause" || d.phase === "over";
-  const out = { duel: true, code: d.code, phase: d.phase, n: d.n, rounds: DUEL_ROUNDS, max: DUEL_MAX, pts: DUEL_PTS, rms: DUEL_RMS, stateAt: DUEL_STATE_AT, cityAt: DUEL_CITY_AT, nameAt: DUEL_NAME_AT, letters: DUEL_LETTERS, host: d.host === id,
+  const out = { duel: true, code: d.code, phase: d.phase, n: d.n, rounds: DUEL_ROUNDS, max: DUEL_MAX, pts: DUEL_PTS, rms: DUEL_RMS, stateAt: DUEL_STATE_AT, cityAt: DUEL_CITY_AT, nameAt: DUEL_NAME_AT, letters: DUEL_LETTERS, host: d.host === id, cancels: d.cancels || 0,
     left: d.phase === "quiz" ? (d.quiz.shown ? 0 : now < d.quiz.t ? d.quiz.t - now : QZ_MS - (now - d.quiz.t)) : d.phase === "cd" ? DUEL_CD - (now - d.t) : d.phase === "round" ? DUEL_RMS - (now - d.t) : d.phase === "pause" ? DUEL_PAUSE - (now - d.t) : null,
     me: { name: me.name, c: me.c, sab: me.sab || 0, total: me.total, wait: Math.max(0, me.last + DUEL_GAP - now), solved: inRound ? d.solved[id] ?? null : null },
     players: d.order.map(k => { const q = d.players[k];
@@ -309,7 +252,6 @@ function duelView(d, id) {
       hint: [...a[0]].map((ch, i) => open || el >= DUEL_LETTERS[i] ? ch : "_").join("") };
     if (open) out.reveal = { code: a[0], city: a[1], st: a[2], name: a[6], all: d.order.map(k => ({ name: d.players[k].name, c: d.players[k].c, me: k === id, pts: d.solved[k] || 0, missed: d.g.filter(x => x.who === k && !x.ok).map(x => x.code) })), got: d.order.filter(k => d.solved[k] != null).map(k => ({ name: d.players[k].name, c: d.players[k].c, pts: d.solved[k], me: k === id })).sort((x, y) => y.pts - x.pts) };
   }
-  if (d.phase === "wait") out.trivia = triviaFor(d, id, me.tv);
   if (d.phase === "quiz") out.quiz = quizView(d, id, now);
   out.fx = (d.fx || []).filter(x => x.by !== id && d.phase === "round" && now - x.at < 6000).map(({ n, from }) => ({ n, from }));
   out.reacts = (d.rx || []).filter(x => now - x.at < 6000).map(({ n, c, e }) => ({ n, c, e }));
@@ -376,9 +318,10 @@ function handle(req, res) {
   const mode = u.searchParams.get("mode"), json = (o, s = 200) => (res.writeHead(s, { "content-type": "application/json", "cache-control": "no-store" }), res.end(JSON.stringify(o)));
   if (req.method === "GET" && u.pathname === "/") { // the page gets the full Content-Security-Policy: only its own script (marked with a fresh random nonce each time) and what that script loads (Google Maps) may run
     const n = require("crypto").randomBytes(16).toString("base64"), g = "https://*.googleapis.com https://*.gstatic.com https://*.google.com";
-    res.setHeader("content-security-policy", ["default-src 'self'", `script-src 'nonce-${n}' 'strict-dynamic'`, "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", `img-src 'self' data: blob: ${g} https://*.ggpht.com`,
-      "font-src 'self' https://fonts.gstatic.com data:", `connect-src 'self' ${g}`, "worker-src blob:", "frame-src 'none'", "media-src 'self' blob: data:", "manifest-src 'self'", "frame-ancestors 'none'", "base-uri 'self'", "object-src 'none'", "form-action 'self'"].join("; "));
-    return send(res, { "content-type": "text/html", "cache-control": "no-cache" }, page().replace("<script>", `<script nonce="${n}">`));
+    const dev = process.env.NODE_ENV === "development", live = dev ? " http://localhost:8400" : ""; // dev only: Impeccable's live design picker loads from localhost:8400 (the Dockerfile sets production)
+    res.setHeader("content-security-policy", ["default-src 'self'", `script-src 'nonce-${n}' 'strict-dynamic'${live}`, `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com${live}`, `img-src 'self' data: blob: ${g} https://*.ggpht.com`,
+      "font-src 'self' https://fonts.gstatic.com data:", `connect-src 'self' ${g}${live}`, "worker-src blob:", "frame-src 'none'", "media-src 'self' blob: data:", "manifest-src 'self'", "frame-ancestors 'none'", "base-uri 'self'", "object-src 'none'", "form-action 'self'"].join("; "));
+    return send(res, { "content-type": "text/html", "cache-control": "no-cache" }, page().replace(dev ? /<script(?=[\s>])/g : "<script>", dev ? `<script nonce="${n}"` : `<script nonce="${n}">`));
   }
   if (req.method === "GET" && STATIC[u.pathname]) return serve(res, STATIC[u.pathname], u.searchParams.get("v") === VERSION ? "public, max-age=31536000, immutable" : undefined); // an address carrying this build's hash never changes, so browsers keep it
   if (req.method === "GET" && u.pathname === "/chart.jpg") { // today's faint background chart
@@ -461,7 +404,7 @@ function handle(req, res) {
     if (!validDay(d)) return json({ error: "day out of range" }, 400);
     ensure(day()); return json({ day: d, airports: setFor(d, mode) });
   }
-  if (req.method === "POST" && u.pathname === "/api/duel") { // action: create {name} | join {code, name} | sync {code} | start {code} (host) | guess {code, g} | react {code, e: [..]} | trivia {q, choice} | quiz {q, choice} | again {tv, value} | leave {code} | bye {code} (the page is closing) | sabotage
+  if (req.method === "POST" && u.pathname === "/api/duel") { // action: create {name} | join {code, name} | sync {code} | start {code} (host) | cancel {code} (host) | guess {code, g} | react {code, e: [..]} | quiz {q, choice} | leave {code} | bye {code} (the page is closing) | sabotage
     let b = ""; req.on("data", c => (b += c, b.length > 1e3 && req.destroy()));
     return req.on("end", safe(res, () => {
       let p; try { p = JSON.parse(b); } catch { return json({ error: "bad json" }, 400); }
@@ -475,7 +418,7 @@ function handle(req, res) {
         if (limited(req, "roomnew", 20)) return json({ error: "Slow down a little." }, 429); // shared with lobbies: one address can't fill the slots
         if (!name) return json({ error: "Enter your name." }, 400);
         if (duels.size >= MAX_ROOMS) return json({ error: "Too many games right now. Try again in a bit." }, 503);
-        code = roomCode(); duels.set(code, d = { code, at: now, act: now, players: Object.create(null), order: [], host: id, phase: "wait", t: now, n: 0, a: null, g: [], solved: Object.create(null), used: new Set(), trivia: newTrivia() });
+        code = roomCode(); duels.set(code, d = { code, at: now, act: now, players: Object.create(null), order: [], host: id, phase: "wait", t: now, n: 0, a: null, g: [], solved: Object.create(null), used: new Set() });
       } else if (!(d = duels.get(code))) return json({ error: "That duel is over." }, 404);
       duelTick(d);
       const closed = () => json({ error: "The host left, so the duel closed." }, 404); // kept a little while so everyone is told why
@@ -494,9 +437,7 @@ function handle(req, res) {
         if (d.phase !== "wait" && d.phase !== "over") return json({ error: "That duel already started." }, 409);
         me = d.players[id] = { name, c: [0, 1, 2, 3, 4].find(n => !d.order.some(k => d.players[k].c === n)) ?? 0, total: 0, per: [], last: 0, seen: now }; d.order.push(id); d.act = now;
       }
-      me.seen = now; me.gone = false; me.bye = 0; me.tv = typeof p.tv === "string" ? p.tv.slice(0, 16) : ""; // the trivia set this page already has
-      if (typeof p.tvOk === "boolean") me.tvOk = p.tvOk;
-      if (d.phase === "wait") triviaAct(d, p, now);
+      me.seen = now; me.gone = false; me.bye = 0;
       if (p.action === "quiz") quizAnswer(d, id, p, now);
       if (p.action === "sabotage") { const err = sabAct(d, id, now); if (err) return json({ error: err, view: duelView(d, id) }, 409); }
       if (p.action === "start") { // the host starts a game (also a new one after the last ended): everyone's points go back to 0
@@ -504,9 +445,15 @@ function handle(req, res) {
         if (d.phase !== "wait" && d.phase !== "over") return json({ error: "Already playing." }, 409);
         for (const k of d.order.slice()) if (d.players[k].gone) { delete d.players[k]; d.order = d.order.filter(x => x !== k); }
         if (d.order.length < 2) return json({ error: "You need at least 2 players.", view: duelView(d, id) }, 409);
-        for (const k of d.order) Object.assign(d.players[k], { total: 0, per: [], last: 0 }); // unused sabotages carry over to the next game
-        const quiz = quizNew(TRIVIA, new Set(d.trivia?.qs.map(x => x.q)), now);
+        for (const k of d.order) Object.assign(d.players[k], { total: 0, per: [], last: 0, sab0: d.players[k].sab || 0 }); // unused sabotages carry over to the next game (sab0: what each had, in case the game is cancelled)
+        const quiz = quizNew(TRIVIA, now);
         Object.assign(d, { quiz, phase: quiz ? "quiz" : "cd", t: now, n: 0, a: null, g: [], solved: Object.create(null), act: now });
+      }
+      if (p.action === "cancel") { // the host calls off the game in play: everyone goes back to the lobby; its points, and any sabotage won in it, are undone
+        if (d.host !== id) return json({ error: "Only the host can cancel." }, 403);
+        if (!["quiz", "cd", "round", "pause"].includes(d.phase)) return json({ error: "No game to cancel.", view: duelView(d, id) }, 409);
+        for (const k of d.order) { const q = d.players[k]; Object.assign(q, { total: 0, per: [], last: 0, sab: Math.min(q.sab || 0, q.sab0 || 0) || false }); }
+        Object.assign(d, { phase: "wait", t: now, quiz: null, n: 0, a: null, g: [], el: null, solved: Object.create(null), act: now, cancels: (d.cancels || 0) + 1 });
       }
       if (p.action === "react") { // quick emoji over your icon on everyone's screen, as many as you like: a page sends its taps in batches, one of DUEL_REACTS each
         const es = Array.isArray(p.e) ? p.e : [p.e];
@@ -517,6 +464,7 @@ function handle(req, res) {
       if (p.action === "guess") {
         if (d.phase !== "round") return json({ error: "Not right now.", view: duelView(d, id) }, 409);
         if (d.solved[id] != null) return json({ error: "You already got this one.", view: duelView(d, id) }, 409);
+        if (d.fx?.some(x => x.by !== id && x.at >= d.t && now - x.at < 6000)) return json({ error: "Wait for the clouds to clear.", view: duelView(d, id) }, 409); // sabotaged: no answering through the clouds
         if (now - me.last < DUEL_GAP) return json({ error: "Locked", wait: me.last + DUEL_GAP - now }, 429); // checked first, so a quick second try always shows the lock
         let g = String(p.g || "").trim().toUpperCase(); if (g.length === 3) g = "K" + g;
         if (!/^K[A-Z]{3}$/.test(g)) return json({ error: "Type an airport code, like KLAX or LAX." }, 400);

@@ -47,7 +47,7 @@ try {
       await B.until("DUD.players.find(p=>p.me).guesses.length==1"); timing.guessEchoOwnMs = Date.now() - tg;
       await A.until("DUD.players.find(p=>!p.me).guesses.length==1"); timing.guessSeenByOpponentMs = Date.now() - tg;
       await sleep(250); await screen(B, "11-wrong-answer-own"); await screen(A, "12-opponent-guessed"); await step("wrong-guess", B, "Own wrong guess"); await step("opponent-guess", A, "Opponent's guess appears");
-      await type(B, "#duG", wrongFor(code5, 1)); await B.key("Enter", "Enter", 13); await sleep(200); await screen(B, "13-cooldown-lock"); await step("locked", B, "Second try within 3 s");
+      await type(B, "#duG", wrongFor(code5, 1)); await B.key("Enter", "Enter", 13); await sleep(200); await screen(B, "13-cooldown-lock"); await step("locked", B, "Second try within 1.5 s");
       await sleep(3200);
     }
     await sleep(round === 1 ? 0 : 1200);
@@ -63,7 +63,7 @@ try {
   }
   await A.until("DUD.phase=='over'", 15000); await B.until("DUD.phase=='over'", 15000); timing.gameMs = Date.now() - tGame;
   await sleep(3200); await screen(A, "17-final-standings-host"); await screen(B, "18-final-standings-guest"); await step("results", A, "Final standings"); await step("results", B, "Final standings");
-  const tRe = Date.now(); await click(A, "#duAgain"); await B.until("DUD.phase=='quiz'", 8000); timing.rematchMs = Date.now() - tRe;
+  const tRe = Date.now(); await click(A, "#duAgain"); await click(A, "#duStart"); await B.until("DUD.phase=='quiz'", 8000); timing.rematchMs = Date.now() - tRe;
   await sleep(500); await screen(B, "19-rematch-countdown"); await step("rematch", B, "Rematch starts for both");
   await A.until("DUD.phase=='round'", 40000); await B.until("DUD.phase=='round'", 8000);
 

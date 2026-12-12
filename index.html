@@ -95,7 +95,7 @@
 <dialog id="tmo" aria-labelledby="tmoTitle">
   <h3 id="tmoTitle">Duel over</h3>
   <p id="tmoText"></p>
-  <button id="tmoClose">Close</button>
+  <button id="tmoClose">Main menu</button>
 </dialog>
 <dialog id="ask" aria-labelledby="askJoinTitle">
   <p><b id="askJoinTitle">Joining duel <span id="askCode"></span></b></p>
@@ -114,29 +114,39 @@
   </div>
   <div id="customSide" class="popSide" hidden><div id="customMap" class="popMap"></div><div class="popTop"><b id="customCount" aria-live="polite"></b><button type="button" id="customAll">Select all</button><button type="button" id="customNone">Deselect all</button></div><div id="customList" class="popList"></div></div>
 </dialog>
-<!-- Duel (up to 5): you on the left, the airport in the middle, everyone else down the right; each lists that player's guesses this round -->
+<!-- Duel (up to 5): one strip for the round and the time; the players down the left; the airport photo, then your answer and your guesses, in the middle; the clue map on the right -->
 <div id="duel" hidden>
-  <div id="duTop"><button id="duBack" type="button">Main Menu</button><span id="duRound"></span><span id="duTime"></span></div>
+  <div id="duTop"><div class="duTools"><button id="duBack" type="button">Main menu</button><button id="duCancel" type="button" hidden>Cancel game</button><button id="duMute" type="button" class="ghost"></button>
+    <details id="duRules"><summary>How to play</summary><ul>
+      <li>Name the airport's code first. The faster you get it, the more points.</li>
+      <li>Clues come in as the time runs down: the state at 0:50, the city and nearby airports at 0:30, the name at 0:15. Letters of the code fill in too.</li>
+      <li>A wrong guess shows hot or cold and which way the answer is. You can guess again after 1.5 seconds.</li>
+      <li>The trivia winner gets ⚡ sabotage: clouds cover everyone else's screen for 6 seconds.</li>
+    </ul></details></div><span id="duRound"></span><span id="duTime"></span></div>
+  <div id="duClock" aria-hidden="true"><i></i></div>
   <div id="duNet" role="status" hidden>Connection lost. Reconnecting…</div>
   <div id="duBoard">
-    <div class="duSide" id="duMe"><div class="duIcon" aria-hidden="true"></div><div class="duName"></div><div class="duPts"></div><div id="duReact" role="group" aria-label="Send a reaction"></div><button id="duSabBtn" type="button" hidden>⚡ Sabotage everyone</button><ol class="duGs" aria-label="Your guesses"></ol></div>
+    <div id="duPeople"><div class="duSide" id="duMe"><div class="duIcon" aria-hidden="true"></div><div class="duName"></div><div class="duPts"></div></div><div id="duReact" role="group" aria-label="Send a reaction"></div><button id="duSabBtn" type="button" hidden>⚡ Sabotage everyone</button><div id="duOpps" aria-label="The other players"></div></div>
     <div id="duMid">
-      <button id="duMute" type="button" class="ghost"></button>
-      <div id="duClock" aria-hidden="true"><i></i></div>
       <div id="duStage"><div id="duMap" role="region" aria-label="Satellite map of the mystery airport"></div>
         <div id="duWait" hidden><p id="duWaitTxt"></p><div id="duCode"></div><div id="duWaitBtns"><button id="duCopy" type="button" class="ghost">Copy invite link</button><button id="duStart" type="button">Start</button></div></div>
         <div id="duBanner" role="status" aria-live="polite"></div>
-      <div id="duQuiz" hidden><div class="qzTop"><span id="qzNum"></span><span id="qzScore"></span></div><div class="qzBar" aria-hidden="true"><i></i></div><h2 id="qzQ" aria-live="polite"></h2><div id="qzOpts" role="group" aria-labelledby="qzQ"></div><div id="qzEnd" hidden><p id="qzTie" role="status" hidden></p><ol id="qzPod" aria-label="Quiz top three"></ol><ol id="qzRest" start="4"></ol></div><p id="qzNote" role="status"></p></div>
-      <div id="duFinal" hidden><p><b id="duBoardTitle">Final standings</b></p><ol id="duPod" aria-label="Top three"></ol><ol id="duRanks" start="4"></ol><div id="duBoardBtns"><button id="duAgain" type="button">Play again</button><button id="duMenu" type="button" class="ghost">Main Menu</button></div></div></div>
-      <div id="tvBar" role="timer" hidden><i></i><span></span></div>
-      <div id="trivia" hidden></div>
-      <div id="duHint" role="img"></div>
+      <div id="duQuiz" hidden><div class="qzTop"><span id="qzNum"></span><span id="qzSec" aria-hidden="true"></span><span id="qzScore"></span></div><div class="qzBar" aria-hidden="true"><i></i></div><h2 id="qzQ" aria-live="polite"></h2><div id="qzOpts" role="group" aria-labelledby="qzQ"></div><div id="qzEnd" hidden><ol id="qzBoard" aria-label="Trivia scores"></ol></div><p id="qzNote" role="status"></p></div>
+      <div id="duFinal" hidden><p><b id="duBoardTitle">Final standings</b></p><ol id="duPod" aria-label="Top three"></ol><ol id="duRanks" start="4"></ol><div id="duBoardBtns"><button id="duAgain" type="button">Back to lobby</button><button id="duMenu" type="button" class="ghost">Main menu</button></div></div></div>
+      <section id="duTut" aria-roledescription="carousel" aria-label="How a duel works"><button id="duTutPrev" class="duTutNav" type="button" aria-label="Previous tip"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button><div class="duTutView"><ol class="duTutTrack" aria-live="polite">
+          <li aria-roledescription="slide" aria-label="1 of 3"><span class="duTutArt tTiles" aria-hidden="true"><i>A</i><i>B</i><i>C</i><i>D</i></span><span><b>Trivia opens every game</b>Three quick questions. The best score wins the ⚡ sabotage.</span></li>
+          <li aria-roledescription="slide" aria-label="2 of 3"><span class="duTutArt tSab" aria-hidden="true"><span class="tScr"><i></i><i></i></span><span class="tBtn">⚡ Sabotage</span></span><span><b>Sabotage</b>Fire it in a round: clouds cover everyone else's screen for 6 seconds.</span></li>
+          <li aria-roledescription="slide" aria-label="3 of 3"><span class="duTutArt tFlap" aria-hidden="true"><i>K</i><i><b>S</b><b>L</b></i><i><b>F</b><b>A</b></i><i><b>O</b><b>X</b></i><em>+870</em></span><span><b>Name the airport</b>Type its code from the satellite view. Faster is more points; clues arrive as the clock runs down.</span></li>
+        </ol></div><button id="duTutNext" class="duTutNav" type="button" aria-label="Next tip"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button><div class="duTutDots" role="group" aria-label="Choose a tip"><button type="button" aria-label="Tip 1"></button><button type="button" aria-label="Tip 2"></button><button type="button" aria-label="Tip 3"></button></div></section>
+        <div id="duHint" role="img"></div>
       <form id="duF" autocomplete="off"><input type="text" autocomplete="off" autocorrect="off" data-1p-ignore data-lpignore="true" data-bwignore data-protonpass-ignore="true" data-form-type="other" id="duG" maxlength="4" autocapitalize="characters" spellcheck="false" placeholder="ICAO" aria-label="Airport code, with or without the K, for example KLAX or LAX"><button id="duGo">Submit</button></form>
       <div id="duDone" hidden></div>
       <div id="duMsg" role="alert"></div>
-      <div id="duClues"><svg id="duLoc" viewBox="0 0 240 144" aria-hidden="true"><path class="duLocAll"/><path class="duLocBase"/><path class="duLocState"/><g class="duLocNear"></g><g class="duLocGs"></g><circle class="duLocDot" r="2.2"/></svg><div class="duLocName"></div></div>
+      <ol class="duGs" id="duGs" aria-label="Your guesses"></ol>
     </div>
-    <div id="duOpps" aria-label="The other players"></div>
+    <section id="duClueCard" aria-labelledby="duClueHd"><h2 id="duClueHd">Clues</h2>
+      <div id="duClues"><svg id="duLoc" viewBox="0 0 240 144" aria-hidden="true"><path class="duLocAll"/><path class="duLocBase"/><path class="duLocState"/><g class="duLocNear"></g><g class="duLocGs"></g><circle class="duLocDot" r="2.2"/></svg><div class="duLocName"></div></div>
+      <p class="duClueKey">Each dot is a wrong guess, in that player's colour. Its arrow points toward the answer.</p></section>
   </div>
 </div>
 <div id="game" hidden>
@@ -152,7 +162,7 @@
   <div id="choices" hidden tabindex="-1" role="group" aria-label="Final guess: pick the airport code"></div>
   <div id="msg"></div>
 </div>
-<details id="dev" hidden><summary>Dev</summary><button id="devOne" type="button">Dev: complete this round</button> <button id="devAll" type="button">Dev: complete all</button> <button id="devWin" type="button">Dev: pick trivia winner</button> <button id="devCloud" type="button">Dev: ☁️ Cloud cover me</button> <button id="reset">Dev: reset all stats</button> <button id="devClues" type="button">Dev: guesses &amp; clues strip</button><small id="devAnswers"></small></details>
+<details id="dev" hidden><summary>Dev</summary><button id="devOne" type="button">Dev: complete this round</button> <button id="devAll" type="button">Dev: complete all</button> <button id="devCloud" type="button">Dev: ☁️ Cloud cover me</button> <button id="reset">Dev: reset all stats</button> <button id="devClues" type="button">Dev: guesses &amp; clues strip</button><small id="devAnswers"></small></details>
 </main>
 <footer><div id="soundctl"><button id="gear" class="ghost" aria-label="Settings" aria-expanded="false" title="Settings">⚙</button><div id="settings"><button id="fx" class="ghost" title="Turn particles (confetti and the menu planes) on or off"></button><button id="mute" class="ghost" title="Turn sounds on or off"></button><input id="vol" type="range" min="0" max="1" step="0.05" value="0.2" aria-label="Volume"></div></div><span id="ver" title="Game version">v__VERSION__</span><div id="fbInline" hidden><b id="fbTitle">How was this game?</b><span id="fbRate"><button class="ghost" data-r="fun">Fun</button><button class="ghost" data-r="meh">Meh</button><button class="ghost" data-r="hard">Too hard</button></span><span id="fbWhy" hidden><span id="fbAir"></span><button id="fbSend">Send</button></span></div><div id="timer"></div></footer>
 <script>
@@ -164,9 +174,7 @@ if(location.hostname=="localhost"){$reset=document.getElementById("reset");docum
     do{const c=today[S.i][0];SHOWN[S.i]=c;S.scores.push(TRIES-S.fails);S.i++;S.fails=0;S.guesses=[];flap(c,S.i-1);nameOf(S.i-1);paint(S.i-1)}while(all&&S.i<PER);
     $("msg").textContent="";save();show()};
   document.getElementById("devOne").onclick=()=>devSolve(false);document.getElementById("devAll").onclick=()=>devSolve(true);
-  // dev only: preview the trivia winner burst without playing. A made-up name wins; this screen only.
   document.getElementById("devClues").onclick=()=>{try{localStorage.icaoStrip=localStorage.icaoStrip=="1"?"":"1"}catch{}location.reload()};
-  document.getElementById("devWin").onclick=()=>flyover([fakeName()],undefined,true);
   // dev only: today's answers, on the menu for all three difficulties (and, once a game starts, for that game)
   Promise.all(["easy","medium","hard"].map(m=>fetch(`/api/today?mode=${m}`).then(r=>r.json()))).then(ds=>{
     document.getElementById("devAnswers").textContent=ds.map((d,i)=>["Normal","Hard","Extra Hard"][i]+": "+d.airports.map(a=>a[0]).join(" ")).join("\n")}).catch(()=>{})}
@@ -260,40 +268,6 @@ function confetti(speed=5,secs=0){ // speed in m/s, where 1 m = 100 px, so 5 m/s
     for(const p of P){p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;p.f+=p.vf*dt;if(secs&&p.y>H+30&&n-t0<dur-2500){p.y=-30;p.x=rnd()*W} // celebration: pieces re-enter at the top until the last few seconds
       x.save();x.translate(p.x,p.y);x.rotate(p.r);x.scale(1,Math.cos(p.f));x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()} // the cosine flips each piece like paper tumbling
     dur-(n-t0)>0?requestAnimationFrame(f):c.remove()})(last)}
-// Trivia winner burst: small planes shoot outward, all the way around the trivia card (from the middle of the screen where there is no card, as on a phone).
-// With Particles off or reduced motion there are no planes. No popup names the winner: the trivia card and the icon badge do.
-let TVOPEN="",TVFLEW="",TVDUE=0;
-// The countdown bar above the trivia card: up from the moment the first player finishes until the winner is announced. It drains over the 60 seconds (TV_MS in server.js).
-function paintDue(){
-  const bar=$("tvBar"),on=!$("trivia").hidden&&!!TVD&&TVD.due!=null;bar.hidden=!on;if(!on)return;
-  const ms=Math.max(0,TVDUE-Date.now()),s=Math.ceil(ms/1e3),text="Winner announced in "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
-  bar.firstElementChild.style.width=Math.min(100,ms/600)+"%";if(bar.lastElementChild.textContent!=text)bar.lastElementChild.textContent=text}
-// Only the winner's own screen celebrates (announcement, horn, planes). Someone who played and didn't win hears the loser announcement; someone who never played hears nothing.
-function flyover(names,horn=1+Math.floor(Math.random()*4),iWon=true,played=true){
-  const text=names.join(" and ")+(names.length>1?" rule the skies!":" rules the skies!");say("Trivia: "+text);
-  document.querySelectorAll(".flyover").forEach(e=>e.remove());
-  const card=$("trivia"),shown=!card.hidden&&card.getClientRects().length>0;
-  if(!iWon){if(played)snd("triviaLoser");return}
-  snd("triviaWinner");snd("horn"+horn); // together; sound has its own switch, so it plays with Particles off too
-  planeBurst(shown?card.getBoundingClientRect():null)}
-// Planes shooting outward from around a box (or from the middle of the screen without one); off with Particles or reduced motion.
-function planeBurst(from){
-  if(!fxOn()||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const c=document.createElement("canvas"),x=c.getContext("2d"),W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1),rnd=(a,b)=>a+Math.random()*(b-a);
-  c.className="flyover";c.setAttribute("aria-hidden","true");c.width=W*dpr;c.height=H*dpr;x.scale(dpr,dpr);document.body.append(c);
-  let r=from;if(!r||r.bottom<0||r.top>H)r={left:W/2,top:H/2,width:0,height:0}; // no card on screen: burst from the middle
-  const cx=r.left+r.width/2,cy=r.top+r.height/2,reach=Math.hypot(W,H),colors=["#ffb81c","#ff6b6b","#ff7eb6","#bc8cff","#58a6ff","#39d0d8","#3ddc84","#ffe14d"],T=3,N=W<600?36:60;
-  // Evenly around the full circle, in three quick waves. Each starts on the card's edge along its own direction, so the planes never cross the results.
-  const planes=Array.from({length:N},(_,i)=>{const a=(i+rnd(-.3,.3))/N*Math.PI*2,ux=Math.cos(a),uy=Math.sin(a),edge=r.width?Math.min(r.width/2/Math.abs(ux),r.height/2/Math.abs(uy)):0;
-    return{a,ux,uy,from:edge,go:reach*rnd(.18,.46),s:rnd(22,44),at:(i%3)*.16+rnd(0,.08),life:rnd(1.8,2.5),col:colors[Math.floor(Math.random()*colors.length)]}});
-  setTimeout(()=>c.remove(),(T+1)*1000); // also clears it if animation frames are paused (background tab)
-  let t0=null;
-  requestAnimationFrame(function frame(now){
-    if(!c.isConnected)return;if(t0==null)t0=now;const t=(now-t0)/1000;x.clearRect(0,0,W,H);
-    for(const q of planes){const k=(t-q.at)/q.life;if(k<0||k>=1)continue;
-      const d=q.from+q.go*(1-(1-k)**1.7),size=q.s*(.35+.65*Math.min(1,k*3)); // fast off the card, then easing; growing as they leave it
-      x.save();x.translate(cx+q.ux*(d+size/2),cy+q.uy*(d+size/2));x.rotate(q.a);x.scale(size/2,size/2);x.globalAlpha=Math.min(1,k*8,(1-k)*2.5);x.fillStyle=q.col;x.fill(PLANE);x.restore()}
-    t<T?requestAnimationFrame(frame):c.remove()})}
 // Title-screen intro: all four logo tiles start flipping at once, then settle on I, C, A, O one after another, left to right.
 // Each tile counts forward through the alphabet at its own steady pace for exactly as long as it needs to land on its letter at its settle time.
 (function logoFlip(){
@@ -444,7 +418,6 @@ $("zip").onkeydown=e=>{if(e.key=="Enter")$("nearGo").click()};
 const newId=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""); // not randomUUID: that only exists on https and localhost, and the game is also played over plain http
 let VSID="";const VS=$("vs"),vsErr=m=>$("vsErr").textContent=$("askErr").textContent=m,vsId=()=>{try{return sessionStorage.vsid||=newId()}catch{return VSID||=newId()}}; // per tab, so two tabs on one computer are two players
 const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-let TV=null,TVD=null,tvIdx=0,tvId="",tvSig="";
 const FAKE=["Maverick","Goose","Iceman","Viper","Jester","Sully","Amelia","Orville","Wilbur","PilotPete","CaptainSky","CloudNine","Tailwind","CessnaSue","MileHighMo","RunwayRay"]; // a starting name so nobody has to type one
 const fakeName=()=>FAKE[Math.floor(Math.random()*FAKE.length)];
 const nameOk=t=>t.normalize("NFC").replace(/[^\p{L}\p{N}]/gu,""); // names are letters and numbers only (the server holds to it too)
@@ -481,8 +454,8 @@ $("askCancel").onclick=()=>{$("ask").close();history.replaceState(null,"","/")};
 $("askName").onkeydown=e=>{if(e.key=="Enter")$("askJoin").click()};
 $("vsName").onkeydown=e=>{if(e.key=="Enter")$("vsCreate").click()};
 // ==== Duel, up to 5 players (the rules and abuse guards are described in server.js). The server checks every guess; this page shows what it says. ====
-let DUEL=null,DUD=null,DMAP=null,DUT=0,DUEND=0,DUC="",DUK="",DUSEEN={n:-1,mine:0,g:{},solved:{},state:false,name:false},DUSAYT=0,COOLEND=0,DURAF=0,DUSEC=-1,DULN=-1,DUBOARD="",DUHINT="",DUSENT=0,DUGOT=0;
-const duPost=o=>{const seq=++DUSENT;return fetch("/api/duel",{method:"POST",signal:AbortSignal.timeout(8000),body:JSON.stringify({id:vsId(),code:DUEL&&DUEL.code,tv:TV&&TV.id,tvOk:PCQ.matches,...o})}).then(async r=>{const d=await r.json();(d.view||d).seq=seq;if(!r.ok){d.status=r.status;throw d}return d})};
+let DUEL=null,DUD=null,DMAP=null,DUT=0,DUEND=0,DUC="",DUK="",DUSEEN={n:-1,mine:0,g:{},solved:{},state:false,name:false},DUSAYT=0,COOLEND=0,DURAF=0,DUSEC=-1,DULN=-1,DUBOARD="",DUHINT="",DUSENT=0,DUGOT=0,DUBACK=false;
+const duPost=o=>{const seq=++DUSENT;return fetch("/api/duel",{method:"POST",signal:AbortSignal.timeout(8000),body:JSON.stringify({id:vsId(),code:DUEL&&DUEL.code,...o})}).then(async r=>{const d=await r.json();(d.view||d).seq=seq;if(!r.ok){d.status=r.status;throw d}return d})};
 async function duelGo(o){const name=$("vsName").value.trim();if(!name)return vsErr("Enter your name.");if(VSBUSY)return;
   try{localStorage.vsName=name}catch{}
   vsErr("Working…");VSBUSY=true;
@@ -507,8 +480,9 @@ function duTick(){cancelAnimationFrame(DURAF);if(!DUEL)return;const d=DUD,now=pe
   if(d&&d.phase=="round"){$("duClock").firstChild.style.width=(left/d.rms*100)+"%";const s=Math.ceil(left/1000);$("duTime").textContent="0:"+String(s).padStart(2,"0");$("duTime").classList.toggle("low",s<=10);
 }
   else if(!d||(d.phase!="cd"&&d.phase!="quiz")){$("duTime").textContent="";if(d&&d.phase!="pause")$("duClock").firstChild.style.width="0"}
-  if(d&&d.phase=="quiz"&&!d.quiz.ready){const s=Math.min(4,Math.max(1,Math.ceil(left/1000)));if(QZSEC<0||s<QZSEC){QZSEC=s; /* the title and each number pop once: never twice, never a step back */const go=s<=3;$("qzQ").replaceChildren(mk("span",{className:"qzBig",textContent:go?s:"Trivia time!"}),mk("small",{textContent:"3 questions. Best score wins the ⚡ sabotage."}));if(go)snd("tick")}}
-  if(d&&d.phase=="quiz"){const q=d.quiz;$("duQuiz").querySelector(".qzBar i").style.width=(q.a!=null?0:Math.min(1,left/q.ms)*100)+"%"}
+  if(d&&d.phase=="quiz"&&!d.quiz.read){const s=Math.min(4,Math.max(1,Math.ceil((left-d.quiz.rd)/1000)));if(QZSEC<0||s<QZSEC){QZSEC=s; /* the title and each number pop once: never twice, never a step back */const go=s<=3;$("qzQ").replaceChildren(mk("span",{className:"qzBig",textContent:go?s:"Trivia time!"}),mk("small",{textContent:"3 questions. Best score wins the ⚡ sabotage."}));if(go)snd("tick")}}
+  if(d&&d.phase=="quiz"){const q=d.quiz,open=q.ready&&q.a==null,f=!q.ready?1:open?Math.min(1,left/q.ms):0;$("duQuiz").querySelector(".qzBar i").style.width=f*100+"%"; // full while the question is read, then it runs down
+    $("qzSec").textContent=q.top||q.a!=null?"":Math.ceil(f*q.ms/1000);$("duQuiz").classList.toggle("low",open&&left<=3000)}
   if(d&&(d.phase=="cd"||d.phase=="quiz")){$("duClock").firstChild.style.width="100%";$("duTime").textContent="1:00"} // the round's clock waits, full
   if(d&&d.phase=="cd"){const s=Math.max(1,Math.ceil(left/1000));if(s!=DUSEC){DUSEC=s;
       $("duBanner").innerHTML=`<span class="duTimer"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" pathLength="1"/></svg><span class="duBig">${s}</span></span>`+(d.players.filter(p=>p.sab&&!p.gone).map(p=>`<span class="duSabWho pc${p.c}">${duIcon(p)}<span><b>${esc(p.name)}</b> has the <span role="img" aria-label="${duHolds(p.sab)}">${"⚡".repeat(Math.min(p.sab,12))}</span></span></span>`).join("")||'<span class="duSabWho">No one won the ⚡</span>');snd("tick")}}
@@ -655,9 +629,11 @@ function duPops(d){const list=d.reacts||[],top=Math.max(0,...list.map(r=>r.n));i
   const news=list.filter(r=>r.n>DURX&&r.c!=d.me.c); // yours popped as you tapped
   news.forEach((r,i)=>setTimeout(()=>duPop(r.c,r.e),i*Math.min(70,900/news.length))); // a batch plays out as a stream, not one lump
   DURX=Math.max(DURX,top)}
-// Shakes the answer box and shows how long the lock has left (a second try within 3 s of a guess).
-function duLocked(ms){COOLEND=Math.max(COOLEND,performance.now()+ms);const f=$("duF");f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake");duSay(`Locked: you can guess again in ${(ms/1000).toFixed(1)}s`);snd("wrong");duPaint(DUD,performance.now())}
-function duShow(d){if(d.seq<DUGOT)return;DUGOT=d.seq||DUGOT; /* an older reply arriving late */ $("duel").dataset.phase=d.phase;
+// Shakes the answer box and shows how long the lock has left (a second try within 1.5 s of a guess).
+function duLocked(ms){COOLEND=Math.max(COOLEND,performance.now()+ms);const f=$("duF");f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake");duSay(`Locked: you can guess again in ${(ms/1000).toFixed(1)}s`);snd("locked");duPaint(DUD,performance.now())}
+function duShow(d){if(d.seq<DUGOT)return;DUGOT=d.seq||DUGOT; /* an older reply arriving late */
+  if(d.phase!="over")DUBACK=false;else if(DUBACK)d={...d,phase:"wait",round:undefined,reveal:undefined,board:undefined,players:d.players.filter(p=>!p.gone)}; // gone back to the lobby from the standings: only this screen moves, until the host starts again
+  $("duel").dataset.phase=d.phase;
   d.quiz?.top?.forEach(t=>{if(t.sab){const p=d.players.find(p=>p.c==t.c);if(p)p.sab--;if(t.me)d.me.sab--}}); // the new sabotage isn't worn on an icon until the results have shown who won it
   const prev=DUD;DUD=d;duQuiz(d,prev);
   SND&&SND.music(d.phase=="quiz"?"quiz":d.phase=="round"?"main":d.phase=="pause"?(d.n<d.rounds?"results":"main"):d.phase=="over"?"outro":null,d.n,(d.left||0)/1000); // the game's music (see sfx.mjs): "main" comes back with the next map; after the last round the loop plays on into the outro
@@ -665,7 +641,7 @@ function duShow(d){if(d.seq<DUGOT)return;DUGOT=d.seq||DUGOT; /* an older reply a
   // you, on the left
   const mel=$("duMe"),mine=meP.guesses||[];mel.className="duSide pc"+me.c+(me.sab?" hasSab":"");mel.title=me.sab?"You hold "+duHolds(me.sab):"";mel.querySelector(".duIcon").innerHTML=esc(initial(me))+duBolts(me.sab);mel.querySelector(".duName").textContent=me.name+(d.host?" · host":"");
   mel.querySelector(".duPts").textContent=me.total+" pts";
-  mel.querySelector(".duGs").innerHTML=mine.map((g,i)=>`<li class="${g.ok?"ok":""}${same&&mine.length>DUSEEN.mine&&i==mine.length-1?" new":""}">${duMine(g)}</li>`).reverse().join("");
+  $("duGs").innerHTML=mine.map((g,i)=>`<li class="${g.ok?"ok":""}${same&&mine.length>DUSEEN.mine&&i==mine.length-1?" new":""}">${duMine(g)}</li>`).reverse().join("");
   // everyone else, down the right: their points, whether they've got it (never what they typed for it), and their misses this round
   const fresh={},got={};
   const cards=others.length?others.map(p=>{const n=(p.guesses||[]).length,isNew=same&&n>(DUSEEN.g[p.c]||0),nowGot=same&&p.solved!=null&&!DUSEEN.solved[p.c];if(isNew)fresh[p.c]=1;if(nowGot)got[p.c]=1;
@@ -681,11 +657,12 @@ function duShow(d){if(d.seq<DUGOT)return;DUGOT=d.seq||DUGOT; /* an older reply a
   // the waiting room: the code to share and, for the host, Start (2 or more)
   $("duWait").hidden=d.phase!="wait";$("duCode").textContent=d.code;$("duMap").style.visibility=r&&d.phase!="wait"?"":"hidden";
   $("duWaitTxt").textContent=d.host?(d.players.length<2?"Share the code. You need at least 2 players.":""):"Waiting for the host to start";
-  $("duStart").hidden=!d.host;$("duStart").disabled=d.players.length<2;
+  $("duStart").hidden=!d.host;$("duStart").disabled=d.players.length<2;$("duCancel").hidden=!(d.host&&["quiz","cd","round","pause"].includes(d.phase));
+  if(prev&&d.cancels>(prev.cancels||0)){DUCXL=Date.now();if(d.phase=="wait")SABEND?.()}if(d.phase=="wait"&&Date.now()-DUCXL<9000)$("duWaitTxt").textContent=d.host?"Game cancelled. Everyone is back in the lobby.":"The host cancelled the game.";
   // the answer box, or "you got it" once you have
   const done=live&&me.solved!=null,soon=d.phase=="cd"||d.phase=="quiz";$("duF").hidden=!(live||soon)||done;$("duDone").hidden=!done;$("duHint").hidden=!(live||soon)||done;$("duGo").disabled=soon;
   if(!soon)duHelp(d,same,live&&!done);else{DUHINT="cd";$("duHint").innerHTML='<span class="blank"></span>'.repeat(4);$("duHint").setAttribute("aria-label","Code: not shown yet")}
-  $("duSabBtn").textContent=(me.sab>1?"⚡ Sabotage all":"⚡ Sabotage everyone")+(me.sab>1?` ×${me.sab}`:"");$("duSabBtn").hidden=!(me.sab&&live&&others.some(p=>!p.gone&&p.solved==null));
+  $("duSabBtn").innerHTML=(me.sab>1?"⚡ Sabotage all":"⚡ Sabotage everyone")+(me.sab>1?` ×${me.sab}`:"")+"<small>Clouds cover everyone else's screen for 6 seconds</small>";$("duSabBtn").hidden=!(me.sab&&live&&others.some(p=>!p.gone&&p.solved==null));
   if(done){const left=others.filter(p=>p.solved==null&&!p.gone).length;$("duDone").innerHTML=`<b class="duOk">✓ You got it! +${me.solved}</b><span>${left?`Waiting for ${left} other${left>1?"s":""}…`:""}</span>`}
   $("duG").disabled=!live;
   if(me.wait>0)COOLEND=Math.max(COOLEND,performance.now()+me.wait);duPaint(d,performance.now());
@@ -699,42 +676,41 @@ function duShow(d){if(d.seq<DUGOT)return;DUGOT=d.seq||DUGOT; /* an older reply a
   const key=d.phase=="over"&&d.board?d.board.map(p=>p.name+p.total).join():"";
   if(d.phase=="over"&&d.board&&key!=DUBOARD){DUBOARD=key;duShowBoard(d,prev&&prev.phase!="over")}
   $("duFinal").hidden=d.phase!="over";if(d.phase!="over")DUBOARD="";
-  if(d.phase=="over"){const alone=d.players.filter(p=>!p.gone).length<2;$("duAgain").textContent=alone?"Waiting for players · code "+d.code:d.host?"Play again":"Waiting for the host…";$("duAgain").disabled=alone||!d.host}
   if(prev&&prev.phase!=d.phase){ // the sounds of the game
     if(d.phase=="round"){snd("go");$("duG").focus({preventScroll:true})}
     if(d.phase=="pause"&&rv&&!rv.got.some(g=>g.me))snd("lost");
     if(d.phase=="cd"&&(prev.phase=="wait"||prev.phase=="over"||prev.phase=="quiz"))SND&&SND.lobby("join")}
-  // trivia, under the empty map while the duel waits
-  takeTrivia(d.trivia);renderTrivia();tvBurst(d.trivia);
   duSab(d);
   duPops(d);duMap(d)}
 // The opening quiz, in the map's place: one timed question at a time, four answers, then which was right. The music plays for as long as it lasts.
 let QZSEC=-1,QZT;
-// The results: everyone below third is listed at once; the podium fills third, second, then first; the winner's bolt strikes and there is time to
-// take it in before the screen fades out (that timing is in the style sheet). The music plays on until the countdown to the game begins.
-function qzResults(q){const t=q.top,won=t.some(p=>p.sab),tie=!!(t[1]&&t[0].n&&t[1].n==t[0].n),score=p=>`${p.n} of ${q.n}${p.n?` · ${(p.ms/1000).toFixed(1)}s`:""}`,name=p=>`<span class="duRName">${esc(p.name)}${p.me?" <small>you</small>":""}</span>`;
-  $("qzQ").dataset.k="";$("qzQ").textContent="Trivia results";
-  // level on right answers: they rise side by side, who was faster fades in, and only then does the winner's step snap up to first
-  $("duQuiz").classList.toggle("tie",tie);$("qzTie").hidden=!tie;$("duQuiz").classList.toggle("none",!won); // nobody got one right: everyone stands level, with no places
-  if(tie){const gap=(t[1].ms-t[0].ms)/1000;$("qzTie").textContent=`It's a tie! ${t[0].me?"You":t[0].name} answered ${gap.toFixed(gap<.1?2:1)} seconds faster.`}
-  const level=p=>tie&&p.n==t[0].n,step=(p,i)=>!won?"–":level(p)?`<span class="qzWas">TIE</span><span class="qzNow">${i+1}</span>`:i+1;
-  $("qzPod").innerHTML=t.slice(0,3).map((p,i)=>`<li class="pc${p.c}${p.sab?" win":""}${level(p)?" tied":""}"><div class="duPodWho">${p.sab?'<span class="qzBolt" role="img" aria-label="wins the sabotage">⚡</span>':""}${level(p)&&!i?`<span class="qzAt">${duIcon(p)}<i class="qzPing" aria-hidden="true"></i></span>`:duIcon(p)}${name(p)}<small>${score(p)}</small></div><div class="duStep">${step(p,i)}</div></li>`).join("");
-  $("qzRest").innerHTML=t.slice(3).map((p,i)=>`<li class="pc${p.c}"><b>${won?i+4:"–"}</b>${duIcon(p)}${name(p)}<small>${score(p)}</small></li>`).join("");
-  $("qzNote").textContent=won?`${t[0].me?"You have":t[0].name+" has"} the ⚡`:"No one won the ⚡";
-  QZT?.forEach(clearTimeout);QZT=[setTimeout(()=>{if(won)SND&&SND.zap()},tie?5400:4200)];if(tie)QZT.push(setTimeout(()=>SND&&SND.ping(),4300))}
+// The results: a race. Every plane snaps one mark down its runway for each right answer, question by question, all at once; then the winner
+// flies over the finish line onto the ⚡. Level on right answers: those planes swell and shake for a moment, then the faster one pops free in a ring.
+const QZPLANE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.5 12c0-.9-.9-1.5-2-1.5H15L10 3H8l2.6 7.5H5.5L3.6 7.8H2l1.2 4.2L2 16.2h1.6l1.9-2.7h5.1L8 21h2l5-7.5h5.5c1.1 0 2-.6 2-1.5z"/></svg>';
+function qzResults(q){const t=q.top,n=q.n,won=t.some(p=>p.sab),tie=!!(t[1]&&t[0].n&&t[1].n==t[0].n),w=t.findIndex(p=>p.sab);
+  $("qzQ").dataset.k="";$("qzQ").textContent="Trivia";$("duQuiz").classList.toggle("none",!won);$("duQuiz").classList.toggle("tie",tie);
+  $("qzBoard").innerHTML=t.map((p,i)=>`<li class="pc${p.c}" style="--i:${i}" aria-label="${esc(p.me?"You":p.name)}: ${p.n} of ${n} right${p.sab?", wins the sabotage":""}">${duIcon(p)}<span class="duRName">${esc(p.me?"You":p.name)}</span><span class="qzRun" style="--u:${n+2}" aria-hidden="true">${Array.from({length:n},(_,k)=>`<i style="--k:${k+1}"></i>`).join("")}<i class="qzFin"></i><b class="qzBolt">⚡</b><span class="qzPlane" style="--at:0">${QZPLANE}</span></span></li>`).join("");
+  $("qzNote").textContent=won?"":"No one won the ⚡";
+  const rows=[...$("qzBoard").children],to=(i,v)=>rows[i].querySelector(".qzPlane").style.setProperty("--at",v),still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  QZT?.forEach(clearTimeout);QZT=[];const at=(ms,f)=>QZT.push(setTimeout(f,still?0:ms));
+  for(let s=1;s<=n;s++)at(500+s*550,()=>{const go=t.map((p,i)=>p.n>=s?i:-1).filter(i=>i>=0);go.forEach(i=>to(i,s));if(go.length)snd("tick")});
+  if(w<0)return;
+  const end=500+n*550+500,level=tie?t.map((p,i)=>p.n==t[0].n?i:-1).filter(i=>i>=0):[];
+  if(tie)at(end,()=>{level.forEach(i=>rows[i].classList.add("suspense"));SND&&SND.ping()});
+  at(end+(tie?1600:0),()=>{level.forEach(i=>rows[i].classList.remove("suspense"));rows[w].classList.add("win","home");to(w,n+1.55);SND&&SND.zap();if(tie){const g=(t[1].ms-t[0].ms)/1000;$("qzNote").textContent=`${t[0].me?"You were":t[0].name+" was"} ${g.toFixed(g<.1?2:1)}s faster`}})}
 
 function duQuiz(d,prev){const q=d.quiz,was=!!(prev&&prev.quiz);$("duQuiz").hidden=!q;
   if(!q){if(was){QZT?.forEach(clearTimeout)}return}
   if(!was){$("qzQ").dataset.k="";QZSEC=-1;SND&&SND.lobby("join")}
-  $("duQuiz").classList.toggle("lead",!q.ready);
-  const k=q.i+q.q+q.ready,box=$("qzOpts"),shown=q.a!=null;
+  $("duQuiz").classList.toggle("lead",!q.read);$("duQuiz").classList.toggle("reading",q.read&&!q.ready);
+  const k=q.i+q.q+q.read+q.ready,box=$("qzOpts"),shown=q.a!=null;
   $("duQuiz").classList.toggle("top",!!q.top);$("qzEnd").hidden=!q.top;
   if(q.top){if(!(was&&prev.quiz.top))qzResults(q);return}
-  if($("qzQ").dataset.k!=k){$("qzQ").dataset.k=k;if(q.ready)$("qzQ").textContent=q.q;
-    box.replaceChildren(...(q.ready?q.o:[]).map((o,c)=>mk("button",{type:"button",textContent:o,onclick:()=>{[...box.children].forEach((b,j)=>{b.disabled=true;b.classList.toggle("picked",j==c)});duPost({action:"quiz",q:q.i,choice:c}).then(duShow).catch(()=>{})}})))}
-  [...box.children].forEach((b,c)=>{const who=shown?q.picks.filter(p=>p.pick==c):[];if(who.length&&!b.querySelector(".qzWho"))b.append(mk("span",{className:"qzWho",innerHTML:who.map(p=>`<span class="pc${p.c}"><i></i>${esc(p.me?"You":p.name)}</span>`).join("")}));b.disabled=shown||q.mine!=null;b.classList.toggle("picked",q.mine==c);b.classList.toggle("right",shown&&c==q.a);b.classList.toggle("wrong",shown&&c==q.mine&&c!=q.a)});
+  if($("qzQ").dataset.k!=k){$("qzQ").dataset.k=k;if(q.read&&$("qzQ").textContent!=q.q)$("qzQ").textContent=q.q;
+    box.replaceChildren(...(q.read?q.o:[]).map((o,c)=>mk("button",{type:"button",textContent:q.ready?o:"",onclick:()=>{[...box.children].forEach((b,j)=>{b.disabled=true;b.classList.toggle("picked",j==c)});duPost({action:"quiz",q:q.i,choice:c}).then(duShow).catch(()=>{})}})))}
+  [...box.children].forEach((b,c)=>{const who=shown?q.picks.filter(p=>p.pick==c):[];if(who.length&&!b.querySelector(".qzWho"))b.append(mk("span",{className:"qzWho",innerHTML:who.map(p=>`<span class="pc${p.c}"><i></i>${esc(p.me?"You":p.name)}</span>`).join("")}));b.disabled=!q.ready||shown||q.mine!=null;b.classList.toggle("picked",q.mine==c);b.classList.toggle("right",shown&&c==q.a);b.classList.toggle("wrong",shown&&c==q.mine&&c!=q.a)});
   $("qzNum").textContent=`Question ${q.i+1} of ${q.n}`;$("qzScore").textContent=q.score+" correct";
-  $("qzNote").textContent=!q.ready?"":shown?(q.mine==q.a?"Correct! ":q.mine==null?"Time's up. ":"Not quite. ")+(q.picks.some(p=>p.pick==null)?"No answer: "+q.picks.filter(p=>p.pick==null).map(p=>p.me?"you":p.name).join(", "):""):q.mine!=null?`Locked in. ${q.answered} of ${q.of} answered.`:"Pick one. Faster right answers break ties."}
+  $("qzNote").textContent=!q.read?"":!q.ready?"Get ready…":shown?(q.mine==q.a?"Correct! ":q.mine==null?"Time's up. ":"Not quite. ")+(q.picks.some(p=>p.pick==null)?"No answer: "+q.picks.filter(p=>p.pick==null).map(p=>p.me?"you":p.name).join(", "):""):q.mine!=null?`Locked in. ${q.answered} of ${q.of} answered.`:"Pick one. Faster right answers break ties."}
 // Airplane fireworks from the winner's icon: a plane climbs, bursts into a ring of colored planes, and again, for as long as the standings are up.
 let DUFW=false;
 function duFireworks(){if(DUFW||!fxOn()||matchMedia("(prefers-reduced-motion: reduce)").matches)return;DUFW=true;
@@ -762,8 +738,8 @@ function duShowBoard(d,fresh){const b=d.board,top=b[0]?b[0].total:0;
   $("duFinal").hidden=false;if(top>0)duFireworks();
   if(fresh){if(top>0)setTimeout(()=>{DUD&&DUD.phase=="over"&&SND&&SND.ping()},2500); // as the crown lands
     const won=b[0]&&b[0].me&&top>0;won&&confetti(3,4)}} // the outro is the end-of-game sound
-$("duF").onsubmit=async e=>{e.preventDefault();if(!DUD||DUD.phase!="round")return;
-  const lock=COOLEND-performance.now();if(lock>0)return duLocked(lock); // within 3 s of your last guess: show the lock instead of sending
+$("duF").onsubmit=async e=>{e.preventDefault();if(!DUD||DUD.phase!="round"||SABEND)return; // nothing is sent from under the clouds
+  const lock=COOLEND-performance.now();if(lock>0)return duLocked(lock); // within 1.5 s of your last guess: show the lock instead of sending
   let g=$("duG").value.trim().toUpperCase();if(!g)return;if(g.length==3)g="K"+g;
   if(!/^K[A-Z]{3}$/.test(g))return duSay("Type an airport code, like KLAX or LAX.");
   $("duG").value="";
@@ -773,21 +749,31 @@ $("duF").onsubmit=async e=>{e.preventDefault();if(!DUD||DUD.phase!="round")retur
 $("duG").oninput=()=>{const t=$("duG");t.value=t.value.replace(/[^a-z]/gi,"").toUpperCase()};
 $("duCopy").onclick=async()=>{const l=location.origin+"/?join="+DUEL.code;try{await navigator.clipboard.writeText(l);$("duCopy").textContent="Copied ✓";setTimeout(()=>$("duCopy").textContent="Copy invite link",1800)}catch{prompt("Copy this link:",l)}};
 const duStart=()=>duPost({action:"start"}).then(duShow).catch(e=>{if(e&&e.view)duShow(e.view);duSay((e&&e.error)||"Couldn't start.")});
-$("duStart").onclick=duStart;$("duAgain").onclick=duStart;
+$("duStart").onclick=duStart;
+$("duAgain").onclick=()=>{if(!DUD||DUD.phase!="over")return;DUBACK=true;snd("back");duShow(DUD);if(DUD.host)$("duStart").focus()};
 // Leaving takes you out of the game (and off its leaderboard), so mid-game it asks first. The host leaving closes the lobby, so that asks whenever others are in it.
-async function duLeave(){const closes=DUD&&DUD.host&&DUD.players.length>1;if(DUD&&(closes||["quiz","cd","round","pause"].includes(DUD.phase))&&!await ask(closes?"This closes the lobby for everyone.":"You'll drop out of this game and off its leaderboard.","Leave","Leave the duel?"))return;
+async function duLeave(){const closes=DUD&&DUD.host&&DUD.players.length>1;if(DUD&&(closes||["quiz","cd","round","pause"].includes(DUD.phase))&&!await ask(closes?"This closes the lobby for everyone.":"You'll drop out of this game and off its leaderboard.","Go to main menu","Go to the main menu?"))return;
   const code=DUEL&&DUEL.code;DUEL=null;SABEND?.();seatDrop();try{await fetch("/api/duel",{method:"POST",keepalive:true,body:JSON.stringify({id:vsId(),code,action:"leave"})})}catch{}location.href="/"}
 $("duBack").onclick=duLeave;
 addEventListener("pagehide",()=>{if(DUEL)navigator.sendBeacon("/api/duel",JSON.stringify({id:vsId(),code:DUEL.code,action:"bye"}))}); // closed, reloaded or navigated away: if this is the host and the page doesn't come back, the lobby closes
 $("duMenu").onclick=duLeave;
+$("duCancel").onclick=async()=>{if(!DUD||!DUD.host||!await ask("Everyone goes back to the lobby, and this game's points are lost.","Cancel game","Cancel the game?"))return;duPost({action:"cancel"}).then(duShow).catch(()=>{})};
+// The lobby tutorial: three tips that slide by every 7 seconds (held while the pointer or focus is on them); the arrows and dots move it by hand
+{const T=$("duTut"),track=T.querySelector(".duTutTrack"),dots=[...T.querySelectorAll(".duTutDots button")];let at=0,hold=false;
+  const go=i=>{at=(i+3)%3;track.style.transform=`translateX(${-100*at}%)`;[...track.children].forEach((li,j)=>li.inert=j!=at);dots.forEach((b,j)=>b.setAttribute("aria-current",j==at))};
+  $("duTutPrev").onclick=()=>go(at-1);$("duTutNext").onclick=()=>go(at+1);dots.forEach((b,j)=>b.onclick=()=>go(j));
+  T.onpointerenter=T.onfocusin=()=>hold=true;T.onpointerleave=T.onfocusout=()=>hold=false;
+  setInterval(()=>{if(!hold&&DUD&&DUD.phase=="wait"&&!document.hidden)go(at+1)},7000);go(0)}
+document.addEventListener("click",e=>{if(!e.target.closest("#duRules"))$("duRules").open=false}); // How to play folds away on a click anywhere else, or Escape
+document.addEventListener("keydown",e=>{if(e.key=="Escape"&&$("duRules").open){$("duRules").open=false;$("duRules").querySelector("summary").focus()}});
 addEventListener("visibilitychange",()=>{if(!document.hidden&&DUEL)duPoll()});
 $("tmoClose").onclick=()=>{location.href="/"}; // Close (or Escape) returns to the main menu
 $("tmo").oncancel=()=>{location.href="/"};
-// ==== Sabotage: won at the waiting-room trivia, sent once during a round, and it clouds over everyone else's whole screen. ====
-let SABSEEN=-1,SABEND=null,SABLIVE=false;
+// ==== Sabotage: won at the opening quiz, sent once during a round, and it clouds over everyone else's whole screen. ====
+let SABSEEN=-1,SABEND=null,SABLIVE=false,DUCXL=0;
 $("duSabBtn").onclick=()=>{if(!DUEL)return;$("duSabBtn").hidden=true; // spent: the button goes at once (a refusal brings it back on the next check-in)
   duPost({action:"sabotage"}).then(d=>{duShow(d);duSay("Sabotage sent!")}).catch(er=>{if(er&&er.view)duShow(er.view);duSay((er&&er.error)||"Couldn't send it.")})};
-// Clouds roll in from both sides, close over the whole window, then part again (six seconds in all), with who sent them in the middle. Clicks and typing still go through.
+// Clouds roll in from both sides, close over the whole window, then part again (six seconds in all), with who sent them in the middle. The answer box takes no typing until they are gone.
 function sabPlay(from){SABEND?.();const calm=matchMedia("(prefers-reduced-motion: reduce)").matches,life=6000;
   const haze=mk("b"),clouds=mk("div",{className:"sabClouds","aria-hidden":"true"},haze),note=mk("div",{id:"sabNote",role:"alert",textContent:from+" sabotaged you!"});
   const fade=(e,a,b)=>e.animate([{opacity:0},{opacity:0,offset:a},{opacity:1,offset:b},{opacity:1,offset:.7},{opacity:0,offset:.9},{opacity:0}],{duration:life,fill:"both"});
@@ -796,20 +782,13 @@ function sabPlay(from){SABEND?.();const calm=matchMedia("(prefers-reduced-motion
     const away=`translateX(${side*(105+Math.random()*30)}vw)`,here=.3+Math.random()*.12,leave=.66+Math.random()*.08,glide="cubic-bezier(.35,.3,.35,1)";
     if(calm)fade(p,0,.2);else p.animate([{transform:away,easing:glide},{transform:"translateX(0)",offset:here},{transform:`translateX(${-side*3}vw)`,offset:leave,easing:"cubic-bezier(.6,0,.8,.5)"},{transform:away}],{duration:life,fill:"both"})}
   document.body.append(clouds,note);
+  $("duG").readOnly=true; // read-only, not disabled: it keeps the cursor, and check-ins set disabled themselves
   fade(haze,.24,.44);fade(note,.22,.34); // the sky behind only closes once the clouds are mostly across, so nothing flashes
   snd("cloudsIn"); // as the first clouds appear
-  const timer=setTimeout(()=>end(),life),end=SABEND=()=>{SABEND=null;clearTimeout(timer);clouds.remove();note.remove()}}
+  const timer=setTimeout(()=>end(),life),end=SABEND=()=>{SABEND=null;clearTimeout(timer);clouds.remove();note.remove();$("duG").readOnly=false}}
 // a round ending clears whatever is on screen (but a Dev preview outside a round is left to finish)
 function duSab(d){const fx=d.fx||[];if(d.phase!="round"){if(SABLIVE)SABEND?.();SABLIVE=false;return}SABLIVE=true;
   for(const x of fx)if(x.n>SABSEEN){SABSEEN=x.n;sabPlay(x.from)}}
-// The trivia a waiting duel sends: kept (the question text only comes once per set), and its winner celebrated.
-function takeTrivia(t){if(t){if(t.qs)TV={id:t.id,qs:t.qs};TVD=t;TVDUE=t.due!=null?Date.now()+t.due:0}else TVD=null}
-// Plane burst for the trivia winner, once per set, and only if this page saw the set undecided (so joining or reloading later doesn't replay it).
-function tvBurst(t){if(t){const {id,win}=t;if(!win)TVOPEN=id;else if(TVOPEN==id&&TVFLEW!=id){TVFLEW=id;flyover(win,1+[...id].reduce((n,ch)=>n+ch.charCodeAt(0),0)%4,!!t.me.win,t.mine.some(m=>m))}}} // the horn is picked from the set's random id, so tied winners hear the same one
-const tvSend=o=>duPost(o).then(duShow); // an answer or a vote
-// The trivia winner wears a crown.
-const sv=(tag,attrs,...kids)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in attrs)e.setAttribute(k,attrs[k]);e.append(...kids);return e};
-const crown=()=>sv("svg",{class:"crown",viewBox:"0 0 24 18",role:"img","aria-label":"Winner"},sv("path",{d:"M3 14L1 3l6 4 5-7 5 7 6-4-2 11zM3 15.5h18V18H3z"}));
 const easeIO=f=>f<.5?4*f*f*f:1-Math.pow(-2*f+2,3)/2;
 const initial=p=>([...p.name][0]||"?").toUpperCase();
 // A plain dark map for the popups' pictures: flat land and water, state borders and big-city names; no roads, terrain, parks or businesses.
@@ -919,75 +898,7 @@ async function playList(codes,fmt,err){ // five of the airports at random; share
   try{localStorage.icaoListGame=JSON.stringify({codes,fmt})}catch{}
   if($("listDlg").open)listClose();start("easy",fmt,"LIST",d)}
 $("listGo").onclick=()=>{if(!DRAFT.length)return void($("listErr").textContent="Add at least one airport.");playList(DRAFT,$("lbListFmt").value,m=>$("listErr").textContent=m)};
-// ---- Duel trivia (desktop browsers only): 6 questions while you wait. After the last one you page through the questions to see everyone's picks, with the winner underneath.
-const PCQ=matchMedia("(hover:hover) and (pointer:fine) and (min-width:821px)");
 const mk=(t,p,...k)=>{const e=document.createElement(t);for(const [a,v] of Object.entries(p||{}))a.startsWith("aria-")?e.setAttribute(a,v):e[a]=v;e.append(...k);return e}; // aria-* keys must be attributes (assigning them as properties does nothing)
-// The trivia leaderboard: those who finished in time first, by right answers (equal scores share a place); anyone else is listed below without a place.
-const tvRank=list=>[...list].sort((a,b)=>b.in-a.in||b.score-a.score).map((p,i,all)=>({...p,rank:p.in?1+all.filter(q=>q.in&&q.score>p.score).length:"–"}));
-// Results: one question at a time (slide with < and >), showing every choice, with each player's name on the one they picked. It sits under the winner.
-// The server decides and locks the winner (see triviaTick): this only shows it. Someone who never started (phones have no trivia) shows as not playing.
-function triviaResults(mine){
-  const players=[{name:"You",me:true,pick:mine.map(m=>m?m.c:null),...TVD.me},...(TVD.others||[]).map(o=>({name:o.name,pick:o.pick,in:o.in,win:o.win}))]; // mine[i].a is the key
-  const started=players.filter(q=>q.pick.some(c=>c!=null)),waiting=started.filter(q=>q.pick.some(c=>c==null));
-  const boxes=TV.qs.map((q,i)=>{const a=mine[i],left=waiting.filter(w=>w.pick[i]==null).map(w=>w.name);
-    return mk("div",{className:"tvbox"},mk("p",{className:"tvq",textContent:(i+1)+". "+q.q}),
-      ...q.o.map((text,k)=>{const right=k==a.a,miss=!right&&k==a.c;
-        return mk("div",{className:"tvpick"+(right?" ok":miss?" bad":"")},mk("span",{textContent:text+(right?" ✓":miss?" ✗":"")}),
-          mk("span",{className:"tvnames"},...players.filter(w=>w.pick[i]===k).map(w=>mk("i",{className:w.me?"me":"",textContent:w.name}))))}),
-      ...(left.length&&!TVD.final?[mk("div",{className:"tvwait",textContent:"Waiting on "+left.join(", ")})]:[]))});
-  const best=players.filter(q=>q.win),locked=TVD.win||[]; // TVD.win keeps the names even if a winner has since left
-  // The winner's name, big. Until there is one, a line saying what is happening.
-  const mineWon=best.some(q=>q.me),who=best.length&&best.length==locked.length?best.map(q=>q.name):locked;
-  const head=TVD.final&&who.length?mk("div",{className:"tvwinner"},...(mineWon?[crown()]:[]),mk("strong",{textContent:who.join(" & ")}),
-      mk("span",{textContent:who.length>1?"share the crown!":mineWon?"win!":"wins!"})):
-    mk("strong",{textContent:TVD.final?(players.filter(q=>q.in).length<2?"No crown: fewer than two players finished in time":"No crown this time"):
-      TVD.due==null?"All done!":waiting.length?"Waiting on "+waiting.map(q=>q.name).join(", "):"Waiting for the others"});
-  const vote=TVD.again,again=vote&&vote.open?[mk("button",{type:"button",className:"tvagain"+(vote.mine?" ghost":""),"aria-pressed":String(vote.mine),
-    textContent:(vote.mine?"Voted ✓":"Play again")+" ("+vote.yes+"/"+vote.need+" votes)",title:vote.mine?"Click to take your vote back":"New questions when half the players vote yes",
-    onclick:()=>tvSend({action:"again",value:!vote.mine}).catch(()=>{})})]:[];
-  const ranks=TVD.final?[mk("ol",{className:"tvboard","aria-label":"Trivia leaderboard"},...tvRank(started.map(p=>({...p,score:p.pick.filter((c,i)=>c!=null&&c==mine[i]?.a).length})))
-    .map(p=>mk("li",{className:(p.me?"me":"")+(p.win?" win":"")},mk("span",{textContent:p.rank}),mk("b",{textContent:p.name}),mk("span",{textContent:p.score+"/"+TV.qs.length+(p.in?"":" · not finished")}))))]:[];
-  return[mk("div",{className:"tvboth"},mk("div",{className:"tvfinal"},head,...ranks, // one box: the winner and the leaderboard on the left, the question-by-question recap beside them
-    ...((TVD.others||[]).length?[]:[mk("span",{className:"tvwait",textContent:"Nobody else is here yet."})]),...again),triviaSlider(boxes))]}
-// The question on show stays put when a refresh rebuilds the card. The arrows move the existing strip, so only a press slides.
-// The ends use aria-disabled, not disabled, so keyboard focus isn't thrown away on the first or last question.
-function triviaSlider(slides){
-  const strip=mk("div",{className:"tvstrip"},...slides),count=mk("div",{className:"tvcount","aria-live":TVAUTO?"off":"polite"}); // not read out while it turns by itself
-  const arrow=(text,label,step)=>mk("button",{type:"button",className:"ghost tvarrow",textContent:text,"aria-label":label,onclick:()=>{TVAUTO=false;count.setAttribute("aria-live","polite");const was=tvPage;show(tvPage+step);if(tvPage!=was)snd(step<0?"back":"forward")}});
-  const prev=arrow("<","Previous question",-1),next=arrow(">","Next question",1);
-  function show(i){tvPage=Math.max(0,Math.min(slides.length-1,i));
-    strip.style.transform="translateX(-"+tvPage*100+"%)";slides.forEach((s,k)=>s.inert=k!=tvPage); // off-screen questions are out of reach for keyboard and screen readers
-    count.textContent=(tvPage+1)+" / "+slides.length;
-    prev.setAttribute("aria-disabled",String(tvPage==0));next.setAttribute("aria-disabled",String(tvPage==slides.length-1))}
-  show(tvPage);
-  TVTURN=()=>show((tvPage+1)%slides.length);TVAT||=Date.now()+TVFLIP; // TVAT is kept across rebuilds, so a refresh doesn't restart the wait
-  return mk("div",{className:"tvslider"},prev,mk("div",{className:"tvview"},strip),next,count)}
-let TVNEXT=0,tvPage=0;
-// The answers turn to the next one every 3 s (round to the first after the last) until an arrow is pressed; a new set of questions starts it again.
-const TVFLIP=3000;let TVAUTO=true,TVTURN=null,TVAT=0;
-setInterval(()=>{if(!TVAUTO||!TVAT||Date.now()<TVAT||$("trivia").hidden||!$("trivia").querySelector(".tvslider")?.offsetParent)return;TVAT=Date.now()+TVFLIP;TVTURN()},250);
-function renderTrivia(){
-  const box=$("trivia");
-  if(!(PCQ.matches&&TVD&&TV&&TV.id==TVD.id)){box.hidden=true;paintDue();return}
-  box.hidden=false;const mine=TVD.mine,n=TV.qs.length;
-  if(tvId!=TV.id){tvId=TV.id;tvPage=0;TVAUTO=true;TVAT=0;tvIdx=mine.findIndex(m=>!m);if(tvIdx<0)tvIdx=n} // a new set starts at its first unanswered question
-  const sig=JSON.stringify([TV.id,tvIdx,mine,TVD.others,TVD.final,TVD.due!=null,TVD.me,TVD.again]);if(sig==tvSig)return;tvSig=sig; // only rebuild when something changed
-  const head=(label,right)=>mk("div",{className:"tvhead"},mk("b",{textContent:label}),mk("span",{textContent:right}));
-  let kids;
-  if(tvIdx<n){ // answering
-    const q=TV.qs[tvIdx],a=mine[tvIdx],opts=mk("div",{className:"tvopts"});
-    q.o.forEach((o,i)=>{const bt=mk("button",{type:"button",className:"ghost tvopt"+(a?(i==a.a?" ok":i==a.c?" bad":" dim"):""),textContent:o,disabled:!!a});
-      if(!a)bt.onclick=()=>tvSend({action:"trivia",q:tvIdx,choice:i}).catch(()=>{});opts.append(bt)});
-    kids=[head("Trivia while you wait",(tvIdx+1)+"/"+n),mk("p",{className:"tvq",textContent:q.q}),opts,
-      mk("div",{className:"tvbar"},...(a?[mk("span",{className:"tvres "+(a.c==a.a?"ok":"bad"),textContent:a.c==a.a?"Correct!":"Answer: "+q.o[a.a]})]:[]),
-        ...(TVD.final?[mk("span",{className:"tvwait",textContent:"The winner is locked. You can still finish."})]:[]))]; // an empty bar reserves the row, so the card never changes height when you answer
-    if(a&&!TVNEXT){const id=tvId,at=tvIdx; // answered: leave the right/wrong colors up long enough to read, then move on by itself
-      snd(a.c==a.a?"correct":"wrong"); // here, not on the click, so it plays once and only for an answer the server took
-      TVNEXT=setTimeout(()=>{TVNEXT=0;if(tvId==id&&tvIdx==at)tvIdx++;tvSig="";renderTrivia()},1500)}
-  }else kids=[head("Trivia while you wait",""),...triviaResults(mine)];
-  box.replaceChildren(...kids);paintDue()}
-PCQ.addEventListener("change",()=>{tvSig="";renderTrivia()});
-setInterval(paintDue,250);
 let STARTING=false;
 async function start(...a){if(STARTING)return;STARTING=true;try{await startGame(...a)}finally{STARTING=false}} // a double click must not start two games; any end (success, error, early return) lets the next game start
 // Maps blocked, offline or rejected: say so and offer the City and state format (same airports, no map needed) instead of leaving a dead end.
@@ -1177,7 +1088,7 @@ function guessHTML(g){
   const m=g.match(/^([A-Z0-9]{3,4}) (hot|cold)↑(\d{1,3})(?: (\d+) mi)?$/);
   if(!m)return g=="skip"?"Skipped":esc(g);
   const deg=+m[3],cp=COMPASS[Math.round(deg/45)%8];
-  return `<span class="gc">${esc(m[1])}</span> <span class="gh">${m[2]}</span> <span class="dir" style="transform:rotate(${deg}deg)" aria-hidden="true">↑</span><span class="gb">${cp}<span class="sr"> (bearing ${String(deg).padStart(3,"0")} degrees)</span></span>`+(m[4]?` <span class="gd">${m[4]} mi</span>`:"")}
+  return `<span class="gc">${esc(m[1])}</span> <span class="gh ${m[2]}">${m[2]}</span> <span class="dir" style="transform:rotate(${deg}deg)" aria-hidden="true">↑</span><span class="gb">${cp}<span class="sr"> (bearing ${String(deg).padStart(3,"0")} degrees)</span></span>`+(m[4]?` <span class="gd">${m[4]} mi</span>`:"")}
 let seenClues={i:-1,n:0}; // how many clues of this round were already showing, so only a newly unlocked one pops up
 // The guesses-and-clues strip under the map is kept for development (localhost, switched on from the Dev panel); players never get it. The City and
 // state format still has it, since there the clues are the whole game.

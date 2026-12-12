@@ -15,12 +15,9 @@ test("text is sent gzipped, and only this build's hashed addresses are kept for 
   const get = (path, enc = "gzip") => fetch(`http://localhost:${port}${path}`, { headers: { "accept-encoding": enc } });
   const saved = (await (await get(`/api/today?mode=easy&day=${day}`)).json()).airports;
   assert.equal(saved[0][0], "KDJT"); // a day saved before the rename
-  const duel = async (o) => (await fetch(`http://localhost:${port}/api/duel`, { method: "POST", body: JSON.stringify({ tvOk: true, ...o }) })).json();
+  const duel = async (o) => (await fetch(`http://localhost:${port}/api/duel`, { method: "POST", body: JSON.stringify(o) })).json();
   const a = await duel({ action: "create", id: "a", name: "Ann" }), join = await duel({ action: "join", id: "b", name: "Bo", code: a.code });
-  assert.equal(join.trivia.qs.length, 6); // a waiting duel has trivia
-  const answered = await duel({ action: "trivia", id: "a", code: a.code, q: 0, choice: 1, tv: a.trivia.id });
-  assert.equal(answered.trivia.mine[0].c, 1);
-  assert.equal(answered.trivia.qs, undefined); // the questions are only sent once
+  assert.equal(join.trivia, undefined); // no trivia in the waiting room
   for (let i = 0; i < 4; i++) await duel({ action: "react", id: "a", code: a.code, e: Array(30).fill(1) }); // back to back, no waiting
   assert.equal((await duel({ action: "sync", id: "b", code: a.code })).reacts.length, 99); // the oldest are dropped
   assert.equal((await duel({ action: "react", id: "a", code: a.code, e: [9] })).reacts.at(-1).e, 9); // a popped emoji
@@ -29,7 +26,7 @@ test("text is sent gzipped, and only this build's hashed addresses are kept for 
   assert.equal((await fetch(`http://localhost:${port}/api/room`, { method: "POST", body: "{}" })).status, 404); // the old lobby is gone
   await duel({ action: "join", id: "e", name: "Em", code: a.code });
   assert.equal((await get("/api/state?state=TX&mode=easy&off=KDFW")).status, 200); // a Custom Game with an airport switched off
-  assert.equal((await duel({ action: "start", id: "a", code: a.code })).trivia, undefined); // none once it starts
+  assert.equal((await duel({ action: "start", id: "a", code: a.code })).phase, "quiz"); // the opening quiz
   const h = await duel({ action: "create", id: "h", name: "Hal" });
   await duel({ action: "join", id: "j", name: "Jo", code: h.code });
   await duel({ action: "leave", id: "h", code: h.code });

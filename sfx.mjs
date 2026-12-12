@@ -14,7 +14,7 @@ export const EVENTS = {
   open: { cue: "open" },              // custom setup panel, results screen, review board
   back: { cue: "back" },              // custom setup -> menu, review Back, results -> menu
   forward: { cue: "forward" },        // review Next
-  correct: { file: "correct", cue: "success" },   // a right trivia answer (a solved round uses streak1)
+  correct: { file: "correct", cue: "success" },   // a right answer; nothing plays it at the moment (a solved round uses streak1)
   streak1: { file: "streak1", cue: "success" },   // round solved, not on a streak yet
   streak2: { file: "streak2", cue: "streak" },    // 2 solved in a row
   streak3: { file: "streak3", cue: "streak" },    // 3 in a row
@@ -23,6 +23,7 @@ export const EVENTS = {
   victorystreak1: { file: "victorystreak1", cue: "achievement" }, victorystreak2: { file: "victorystreak2", cue: "achievement" }, // ...with one of these on top
   endGame: { file: "end_game", cue: "complete" }, // the game is over and the last round wasn't a 5-in-a-row
   wrong: { file: "wrong", cue: "error" },         // wrong guess
+  locked: { file: "locked", cue: "blocked", tone: { freq: 160, dur: 0.12 } }, // a duel guess tried while the answer box is still locked (a low buzz until there is a file)
   skip: { file: "skip", cue: "skip-next" },       // a guess passed with Skip
   lost: { file: "lost", cue: "blocked" },         // round lost (4th miss, or Skip on the last guess)
   flap: { file: "flap", cue: "typing", volume: 0.3 }, // each split-flap flip (typing = a brief key contact, never throttled)
@@ -30,9 +31,6 @@ export const EVENTS = {
   tick: { file: "countdown", cue: "progress-step", tone: { freq: 660, dur: 0.14 } },   // lobby countdown: one beep each of the last 3 seconds
   minute: { file: "minute", cue: "notification", tone: { freq: 880, dur: 0.3 } }, // friend game: one beep as each minute of the 5 runs out
   go: { file: "go", cue: "start", tone: { freq: 1320, dur: 0.5 } },            // the lobby countdown hits zero and the friend game starts (a longer, higher beep)
-  triviaWinner: { file: "trivia_winner_announce", cue: "notification" }, // the lobby trivia winner is announced...
-  triviaLoser: { file: "trivia_loser_announce", cue: "blocked" }, // ...and what everyone else who played hears instead
-  horn1: { file: "horn1", cue: "achievement" }, horn2: { file: "horn2", cue: "achievement" }, horn3: { file: "horn3", cue: "achievement" }, horn4: { file: "horn4", cue: "achievement" }, // ...with one of these horns on top
   quizMusic: { file: "trivia_music", cue: "notification", volume: 0.2 }, // the opening duel quiz, for as long as it lasts (stop("quizMusic") ends it)
   duelMain: { file: "duel_song_loopable", cue: "notification" }, // the duel's music, through music() below: this loops during the rounds,
   duelResults: { file: "duel_mid_results_into_main_loop", cue: "notification" }, // this plays once over each round's answer and leads back into it,
